@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,13 +22,16 @@ from . import db as _db
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN_KEY = os.getenv("ADMIN_KEY", "esencia2026")
-DB_PATH = os.getenv("DB_PATH", os.path.join(ROOT, "esencia.db"))
+
+# Por defecto usa /data (carpeta del volumen en Railway).
+# Si no existe el volumen, cae a la carpeta del proyecto.
+DB_PATH = os.getenv("DB_PATH", "/data/esencia.db")
 
 app = FastAPI(title="Esencia API", version="1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # En producción puedes restringirlo
+    allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
@@ -86,7 +89,9 @@ def get_db():
 
 @app.on_event("startup")
 def on_startup():
-    _db.init_db()
+    # Asegura que exista el directorio del volumen
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    _db.init_db(DB_PATH)
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +206,6 @@ def admin_update_config(
     _: bool = Depends(require_admin),
     conn=Depends(get_db),
 ):
-    # Limpiamos el número (solo dígitos)
     clean = "".join(c for c in body.whatsapp if c.isdigit())
     if len(clean) < 8:
         raise HTTPException(400, "Número de WhatsApp inválido")
@@ -230,6 +234,5 @@ def serve_admin():
     return FileResponse(path, media_type="text/html")
 
 
-# Archivos estáticos opcionales (css, js, imágenes locales)
 if os.path.isdir(os.path.join(ROOT, "static")):
     app.mount("/static", StaticFiles(directory=os.path.join(ROOT, "static")), name="static")
