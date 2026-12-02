@@ -189,7 +189,6 @@
       border: 1px solid var(--border);
     }
 
-    /* Selector de foto amigable para móvil */
     .file-picker {
       position: relative;
       margin-bottom: 0.3rem;
@@ -281,7 +280,7 @@
 
         <label>Foto del producto</label>
         <div class="file-picker">
-          <input type="file" id="newImageFile" accept="image/jpeg,image/png,image/webp,image/heic,image/*" capture="environment">
+          <input type="file" id="newImageFile" accept="image/*">
           <div class="file-btn" id="fileBtn">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
@@ -325,7 +324,6 @@
       return h;
     }
 
-    // ===== Login =====
     document.getElementById('loginBtn').addEventListener('click', async () => {
       const pass = document.getElementById('passwordInput').value.trim();
       if (!pass) return;
@@ -362,7 +360,6 @@
       renderProductList();
     }
 
-    // ===== WhatsApp =====
     async function loadWhatsapp() {
       try {
         const res = await fetch('/api/admin/config', { headers: headers() });
@@ -395,12 +392,10 @@
       }
     });
 
-    // ===== Selector de foto (mejorado para móvil) =====
     const fileInput = document.getElementById('newImageFile');
     const fileBtn = document.getElementById('fileBtn');
     const fileBtnText = document.getElementById('fileBtnText');
 
-    // Al tocar el botón personalizado, abrimos el input de archivo
     fileBtn.addEventListener('click', () => {
       fileInput.click();
     });
@@ -429,7 +424,6 @@
       }
     });
 
-    // ===== Productos =====
     async function renderProductList() {
       const list = document.getElementById('productList');
       try {
@@ -508,7 +502,6 @@
 
         if (!res.ok) throw new Error('Error al crear el producto');
 
-        // Limpiar formulario
         document.getElementById('newName').value = '';
         document.getElementById('newPrice').value = '';
         fileInput.value = '';
