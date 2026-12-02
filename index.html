@@ -3,62 +3,351 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>María Tienda Online</title>
+  <title>Esencia | Perfumes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg: #f7f3eb;
+      --bg-card: #ffffff;
+      --text: #1a1a1a;
+      --text-muted: #6b6560;
+      --accent: #8b7355;
+      --gold: #c9a86c;
+      --border: #e8e2d9;
+      --whatsapp: #25D366;
+    }
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
+
     body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: linear-gradient(135deg, #f4f1fb 0%, #e8e0ff 100%);
-      color: #17151d;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
       min-height: 100vh;
+    }
+
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.1rem 1.5rem;
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+      text-decoration: none;
+    }
+
+    nav {
+      display: flex;
+      gap: 2rem;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 400;
+      transition: color 0.2s;
+      position: relative;
+    }
+
+    nav a:hover,
+    nav a.active {
+      color: var(--text);
+    }
+
+    nav a.active::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 100%;
+      height: 1px;
+      background: var(--gold);
+    }
+
+    .header-icons {
+      display: flex;
+      gap: 1.2rem;
+      align-items: center;
+    }
+
+    .header-icons button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text);
+      padding: 0.3rem;
+      display: flex;
+    }
+
+    .header-icons svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 3.5rem;
+    }
+
+    .hero h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.9rem, 4vw, 2.7rem);
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 2rem 1.5rem;
+    }
+
+    .product-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+
+    .product-image {
+      aspect-ratio: 1 / 1.05;
+      background: #f0ebe3;
+      display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
+    }
+
+    .product-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    .product-card:hover .product-image img {
+      transform: scale(1.04);
+    }
+
+    .product-info {
+      padding: 1.1rem 1rem 1.3rem;
       text-align: center;
-      padding: 2rem;
     }
-    h1 {
-      font-size: 2.8rem;
-      color: #4d35ff;
-      margin-bottom: 0.5rem;
+
+    .product-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      font-weight: 500;
+      margin-bottom: 0.25rem;
     }
-    p {
-      font-size: 1.2rem;
-      color: #555;
-      margin-bottom: 2rem;
-      max-width: 500px;
+
+    .product-price {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 0.9rem;
     }
-    .badge {
-      background: #e11d48;
-      color: white;
-      padding: 0.4rem 1rem;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      margin-bottom: 1.5rem;
-      display: inline-block;
-    }
-    .btn {
-      background: #4d35ff;
-      color: white;
+
+    .btn-whatsapp {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #e8e2d9;
+      color: var(--text);
       border: none;
-      padding: 0.9rem 2rem;
-      border-radius: 12px;
-      font-size: 1.1rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
       cursor: pointer;
       text-decoration: none;
-      transition: transform 0.2s, box-shadow 0.2s;
+      transition: background 0.2s, color 0.2s;
     }
-    .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(77, 53, 255, 0.3);
+
+    .btn-whatsapp:hover {
+      background: var(--whatsapp);
+      color: white;
+    }
+
+    .btn-whatsapp svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: var(--text-muted);
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    @media (max-width: 768px) {
+      nav { display: none; }
+      .products-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.2rem 0.9rem;
+      }
+      .product-info { padding: 0.8rem 0.6rem 1rem; }
+      .product-name { font-size: 1rem; }
+      .btn-whatsapp { font-size: 0.75rem; padding: 0.45rem 0.8rem; }
     }
   </style>
 </head>
 <body>
-  <span class="badge">Próximamente</span>
-  <h1>María Tienda Online</h1>
-  <p>Bienvenida a la tienda online de María. Estamos preparando algo especial para ti.</p>
-  <a href="#" class="btn">Explorar productos</a>
+  <header>
+    <div class="header-inner">
+      <a href="index.html" class="logo">Esencia</a>
+      <nav>
+        <a href="index.html" class="active">Inicio</a>
+        <a href="#productos">Perfumes</a>
+        <a href="#">Sobre Nosotros</a>
+        <a href="#">Contacto</a>
+      </nav>
+      <div class="header-icons">
+        <button aria-label="Buscar">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+        </button>
+        <button aria-label="Carrito">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Encuentra tu próxima esencia favorita</h1>
+    </section>
+
+    <section id="productos" class="products-grid" aria-label="Catálogo de perfumes">
+      <!-- Productos dinámicos -->
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Esencia · <a href="admin.html">Panel de administración</a></p>
+  </footer>
+
+  <script>
+    const DEFAULT_WHATSAPP = '5350000000';
+
+    const DEFAULT_PRODUCTS = [
+      { id: 1, name: "Nuit d'Or", price: 65.00, image: "https://images.unsplash.com/photo-1541643600914-78b084683601?w=500&h=600&fit=crop&q=80", active: true },
+      { id: 2, name: "Rosa Silvestre", price: 48.00, image: "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=500&h=600&fit=crop&q=80", active: true },
+      { id: 3, name: "Brisa de Verano", price: 48.00, image: "https://images.unsplash.com/photo-1587017539504-67cfbddac569?w=500&h=600&fit=crop&q=80", active: true },
+      { id: 4, name: "Ámbar Imperial", price: 48.00, image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?w=500&h=600&fit=crop&q=80", active: true },
+      { id: 5, name: "Foreador Imperial", price: 65.00, image: "https://images.unsplash.com/photo-1619994403073-2cec484c8e1e?w=500&h=600&fit=crop&q=80", active: true },
+      { id: 6, name: "Ámbar D'Or", price: 48.00, image: "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=500&h=600&fit=crop&q=80", active: true },
+      { id: 7, name: "Patrece Veniru", price: 65.00, image: "https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=500&h=600&fit=crop&q=80", active: true },
+      { id: 8, name: "Rosa Silvestre", price: 48.00, image: "https://images.unsplash.com/photo-1595425970375-6634267965e6?w=500&h=600&fit=crop&q=80", active: true }
+    ];
+
+    function getConfig() {
+      try {
+        const raw = localStorage.getItem('esencia_config');
+        if (raw) return JSON.parse(raw);
+      } catch(e) {}
+      return { whatsapp: DEFAULT_WHATSAPP };
+    }
+
+    function getProducts() {
+      try {
+        const raw = localStorage.getItem('esencia_products');
+        if (raw) {
+          const products = JSON.parse(raw);
+          if (Array.isArray(products) && products.length > 0) return products;
+        }
+      } catch(e) {}
+      localStorage.setItem('esencia_products', JSON.stringify(DEFAULT_PRODUCTS));
+      return DEFAULT_PRODUCTS;
+    }
+
+    function formatPrice(price) {
+      return '$' + Number(price).toFixed(2);
+    }
+
+    function createWhatsAppLink(productName, phone) {
+      const cleanPhone = String(phone).replace(/\D/g, '');
+      const text = encodeURIComponent('Hola, me interesa el perfume "' + productName + '". ¿Está disponible?');
+      return 'https://wa.me/' + cleanPhone + '?text=' + text;
+    }
+
+    function renderProducts() {
+      const container = document.getElementById('productos');
+      const products = getProducts().filter(p => p.active !== false);
+      const config = getConfig();
+
+      if (products.length === 0) {
+        container.innerHTML = '<div class="empty-state"><p>Aún no hay productos.</p><p style="margin-top:0.5rem;font-size:0.9rem;">Agrégalos desde el <a href="admin.html">panel de administración</a>.</p></div>';
+        return;
+      }
+
+      container.innerHTML = products.map(function(p) {
+        return '<article class="product-card">' +
+          '<div class="product-image">' +
+            '<img src="' + p.image + '" alt="' + p.name + '" loading="lazy" onerror="this.src=\'https://images.unsplash.com/photo-1541643600914-78b084683601?w=500&h=600&fit=crop&q=80\'">' +
+          '</div>' +
+          '<div class="product-info">' +
+            '<h2 class="product-name">' + p.name + '</h2>' +
+            '<p class="product-price">' + formatPrice(p.price) + '</p>' +
+            '<a class="btn-whatsapp" href="' + createWhatsAppLink(p.name, config.whatsapp) + '" target="_blank" rel="noopener">' +
+              'Consultar por WhatsApp' +
+              '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>' +
+            '</a>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', renderProducts);
+  </script>
 </body>
 </html>
