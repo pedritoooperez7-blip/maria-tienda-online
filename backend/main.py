@@ -26,16 +26,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN_KEY = os.getenv("ADMIN_KEY", "esencia2026")
 DB_PATH = os.getenv("DB_PATH", "/data/esencia.db")
 
-# Carpeta donde se guardan las fotos (dentro del volumen persistente)
+# Ruta secreta del panel admin (sin la barra inicial)
+# Ejemplo: panel-esencia-privado
+ADMIN_PATH = os.getenv("ADMIN_PATH", "panel-esencia-privado").strip("/")
+
+# Carpeta donde se guardan las fotos
 IMAGES_DIR = os.getenv("IMAGES_DIR", "/data/images")
 
-# Tamaño fijo igual al de las imágenes de prueba (Unsplash w=500&h=600)
 TARGET_WIDTH = 500
 TARGET_HEIGHT = 600
 JPEG_QUALITY = 82
-MAX_UPLOAD_BYTES = 12 * 1024 * 1024  # 12 MB máximo por foto original
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 
-app = FastAPI(title="Esencia API", version="1.2")
+app = FastAPI(title="Esencia API", version="1.3")
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,7 +50,7 @@ app.add_middleware(
 
 
 # ---------------------------------------------------------------------------
-# Modelos Pydantic
+# Modelos
 # ---------------------------------------------------------------------------
 
 class ProductIn(BaseModel):
@@ -96,16 +99,11 @@ def get_db():
 
 
 def compress_image(file_bytes: bytes) -> bytes:
-    """
-    Recorta al centro y redimensiona a exactamente 500x600
-    (mismo tamaño que las fotos de prueba).
-    """
     try:
         img = Image.open(io.BytesIO(file_bytes))
     except Exception:
         raise HTTPException(400, "Archivo de imagen no válido")
 
-    # Convertir a RGB (quita transparencia)
     if img.mode in ("RGBA", "P", "LA"):
         background = Image.new("RGB", img.size, (255, 255, 255))
         if img.mode == "P":
@@ -115,32 +113,27 @@ def compress_image(file_bytes: bytes) -> bytes:
     elif img.mode != "RGB":
         img = img.convert("RGB")
 
-    # --- Center crop al ratio 500:600 (5:6) ---
-    target_ratio = TARGET_WIDTH / TARGET_HEIGHT  # 5/6 ≈ 0.833
+    target_ratio = TARGET_WIDTH / TARGET_HEIGHT
     img_ratio = img.width / img.height
 
     if img_ratio > target_ratio:
-        # Imagen más ancha → recortar lados
         new_width = int(img.height * target_ratio)
         left = (img.width - new_width) // 2
         img = img.crop((left, 0, left + new_width, img.height))
     else:
-        # Imagen más alta → recortar arriba/abajo
         new_height = int(img.width / target_ratio)
         top = (img.height - new_height) // 2
         img = img.crop((0, top, img.width, top + new_height))
 
-    # Redimensionar exactamente a 500x600
     img = img.resize((TARGET_WIDTH, TARGET_HEIGHT), Image.Resampling.LANCZOS)
 
-    # Guardar como JPEG optimizado
     output = io.BytesIO()
     img.save(output, format="JPEG", quality=JPEG_QUALITY, optimize=True)
     return output.getvalue()
 
 
 # ---------------------------------------------------------------------------
-# Eventos de arranque
+# Startup
 # ---------------------------------------------------------------------------
 
 @app.on_event("startup")
@@ -181,7 +174,7 @@ def api_get_config(conn=Depends(get_db)):
 
 
 # ---------------------------------------------------------------------------
-# API de administración
+# API de administración (protegida por clave)
 # ---------------------------------------------------------------------------
 
 @app.get("/api/admin/products", response_model=List[ProductOut])
@@ -204,7 +197,6 @@ async def admin_upload_image(
     file: UploadFile = File(...),
     _: bool = Depends(require_admin),
 ):
-    """Sube una foto, la recorta a 500x600 y la comprime."""
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(400, "Solo se permiten archivos de imagen")
 
@@ -220,8 +212,7 @@ async def admin_upload_image(
     with open(filepath, "wb") as f:
         f.write(compressed)
 
-    public_path = f"/images/{filename}"
-    return UploadResponse(path=public_path)
+    return UploadResponse(path=f"/images/{filename}")
 
 
 @app.post("/api/admin/products", response_model=ProductOut, status_code=201)
@@ -326,8 +317,8 @@ def serve_index():
     return FileResponse(path, media_type="text/html")
 
 
-@app.get("/admin", response_class=HTMLResponse)
-@app.get("/admin.html", response_class=HTMLResponse)
+# Solo se sirve el admin en la ruta secreta definida en ADMIN_PATH
+@app.get(f"/{ADMIN_PATH}", response_class=HTMLResponse)
 def serve_admin():
     path = os.path.join(ROOT, "admin.html")
     if not os.path.exists(path):
