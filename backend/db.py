@@ -2,24 +2,28 @@
 
 import os
 import sqlite3
-from contextlib import contextmanager
 from typing import Any, Dict, List, Optional
 
-DB_PATH = os.getenv("DB_PATH", os.path.join(os.path.dirname(os.path.dirname(__file__)), "esencia.db"))
+# Valor por defecto (se puede sobreescribir con la variable DB_PATH)
+DEFAULT_DB_PATH = os.getenv("DB_PATH", "/data/esencia.db")
 
 
-def connect(path: str = DB_PATH) -> sqlite3.Connection:
+def connect(path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
+    # Asegura que el directorio exista (importante con volúmenes)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
-def init_db(conn: Optional[sqlite3.Connection] = None) -> None:
-    close = False
-    if conn is None:
-        conn = connect()
-        close = True
+def init_db(db_path: Optional[str] = None) -> None:
+    """Crea las tablas e inserta datos de ejemplo si la base está vacía."""
+    path = db_path or DEFAULT_DB_PATH
+    conn = connect(path)
     try:
         conn.executescript(
             """
@@ -62,8 +66,7 @@ def init_db(conn: Optional[sqlite3.Connection] = None) -> None:
             )
             conn.commit()
     finally:
-        if close:
-            conn.close()
+        conn.close()
 
 
 def get_config(conn: sqlite3.Connection, key: str, default: str = "") -> str:
