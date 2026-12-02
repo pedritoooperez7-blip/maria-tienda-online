@@ -155,7 +155,6 @@
       border-top: 1px solid var(--border);
       background: #fff;
     }
-    footer a { color: var(--accent); text-decoration: none; }
     @media (max-width: 768px) {
       nav { display: none; }
       .products-grid {
@@ -204,7 +203,7 @@
   </main>
 
   <footer>
-    <p>© 2026 Esencia · <a href="/admin">Panel de administración</a></p>
+    <p>© 2026 Esencia</p>
   </footer>
 
   <script>
@@ -238,8 +237,7 @@
         if (!products.length) {
           container.innerHTML = `
             <div class="empty-state">
-              <p>Aún no hay productos.</p>
-              <p style="margin-top:0.5rem;font-size:0.9rem;">Agrégalos desde el <a href="/admin">panel de administración</a>.</p>
+              <p>Aún no hay productos disponibles.</p>
             </div>`;
           return;
         }
@@ -268,7 +266,6 @@
         container.innerHTML = `
           <div class="empty-state">
             <p>No se pudieron cargar los productos.</p>
-            <p style="margin-top:0.5rem;font-size:0.9rem;">Verifica que el servidor esté funcionando.</p>
           </div>`;
       }
     }
