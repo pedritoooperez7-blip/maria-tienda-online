@@ -1,24 +1,82 @@
-# Esencia - Tienda Online de Perfumes
+# Esencia — Tienda Online de Perfumes
 
-Tienda online elegante de perfumes con panel de administración.
+Tienda online elegante construida con la **misma tecnología** que `responde-ai-telegram`.
 
-## Sitio público
-Una vez actives GitHub Pages:
-**https://pedritoooperez7-blip.github.io/maria-tienda-online/**
+## Tecnología
 
-## Panel de administración
-**https://pedritoooperez7-blip.github.io/maria-tienda-online/admin.html**
+| Capa | Tecnología |
+|------|------------|
+| Backend | **Python + FastAPI** |
+| Base de datos | **SQLite** |
+| Servidor | **Uvicorn** |
+| Frontend | HTML + CSS + JavaScript vanilla |
+| Contenedor | Docker |
+| Despliegue | **Railway** |
 
-Contraseña por defecto: `esencia2026`
+## Estructura del proyecto
 
-### Qué puedes hacer en el admin:
-- Configurar el número de WhatsApp (aparece en todos los botones "Consultar por WhatsApp")
-- Agregar nuevos productos (nombre, precio e imagen por URL)
-- Eliminar productos
+```
+maria-tienda-online/
+├── backend/
+│   ├── __init__.py
+│   ├── main.py          ← API FastAPI
+│   ├── db.py            ← SQLite (productos + config)
+│   └── requirements.txt
+├── index.html          ← Tienda pública
+├── admin.html          ← Panel de administración
+├── Dockerfile
+├── railway.json
+├── .env.example
+└── README.md
+```
 
-Los cambios se guardan en el navegador (localStorage). Si cambias de dispositivo o borras los datos del navegador, se reinician a los productos de ejemplo.
+## API disponible
 
-## Activar GitHub Pages
-1. Ve a Settings → Pages
-2. Source: Branch `main` / folder `/ (root)`
-3. Save
+### Pública
+- `GET /api/products` → Lista de productos activos
+- `GET /api/config` → Número de WhatsApp
+- `GET /api/health` → Healthcheck
+
+### Administración (requiere header `X-Admin-Key`)
+- `GET  /api/admin/products`
+- `POST /api/admin/products`
+- `PUT  /api/admin/products/{id}`
+- `DELETE /api/admin/products/{id}`
+- `GET  /api/admin/config`
+- `PUT  /api/admin/config`
+
+## Cómo desplegar en Railway
+
+1. Ve a [railway.app](https://railway.app) e inicia sesión con GitHub
+2. **New Project** → **Deploy from GitHub repo**
+3. Selecciona `maria-tienda-online`
+4. Railway detectará el `Dockerfile` automáticamente
+5. En **Variables** agrega:
+   ```
+   ADMIN_KEY=tu_clave_secreta_aqui
+   ```
+6. Despliega. Railway te dará una URL pública (ej: `https://esencia-xxx.up.railway.app`)
+
+## Desarrollo local
+
+```bash
+# Instalar dependencias
+pip install -r backend/requirements.txt
+
+# Ejecutar
+uvicorn backend.main:app --reload --port 8000
+```
+
+Luego abre:
+- Tienda: http://localhost:8000
+- Admin:  http://localhost:8000/admin
+
+Clave por defecto: `esencia2026`
+
+## Qué puedes hacer en el Admin
+
+1. Cambiar el número de WhatsApp (se aplica a todos los botones)
+2. Agregar productos (nombre + precio + URL de imagen)
+3. Eliminar productos
+
+Todo se guarda en SQLite y persiste entre reinicios del servidor.
