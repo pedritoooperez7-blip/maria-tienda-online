@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <title>Admin | Esencia</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -174,7 +174,7 @@
     .hint {
       font-size: 0.8rem;
       color: var(--muted);
-      margin-top: -0.5rem;
+      margin-top: 0.4rem;
       margin-bottom: 1rem;
     }
     .preview-box {
@@ -182,19 +182,55 @@
       display: none;
     }
     .preview-box img {
-      max-width: 160px;
-      max-height: 160px;
+      width: 140px;
+      height: 168px;
       border-radius: 10px;
       object-fit: cover;
       border: 1px solid var(--border);
     }
-    input[type="file"] {
+
+    /* Selector de foto amigable para móvil */
+    .file-picker {
+      position: relative;
+      margin-bottom: 0.3rem;
+    }
+    .file-picker input[type="file"] {
+      position: absolute;
+      width: 0.1px;
+      height: 0.1px;
+      opacity: 0;
+      overflow: hidden;
+      z-index: -1;
+    }
+    .file-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
       width: 100%;
-      padding: 0.6rem;
-      border: 1px dashed var(--border);
-      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
       background: #faf9f7;
-      margin-bottom: 0.5rem;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .file-btn:active {
+      background: #f0ebe3;
+    }
+    .file-btn.has-file {
+      border-style: solid;
+      border-color: var(--gold);
+      background: #fbf8f2;
+    }
+    .file-btn svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
     }
   </style>
 </head>
@@ -244,8 +280,16 @@
         </div>
 
         <label>Foto del producto</label>
-        <input type="file" id="newImageFile" accept="image/*">
-        <p class="hint">Selecciona una foto de tu galería. Se comprimirá automáticamente.</p>
+        <div class="file-picker">
+          <input type="file" id="newImageFile" accept="image/jpeg,image/png,image/webp,image/heic,image/*" capture="environment">
+          <div class="file-btn" id="fileBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
+            </svg>
+            <span id="fileBtnText">Elegir foto de la galería</span>
+          </div>
+        </div>
+        <p class="hint">Se recortará a 500×600 y se comprimirá automáticamente.</p>
 
         <div class="preview-box" id="previewBox">
           <img id="previewImg" alt="Vista previa">
@@ -351,15 +395,27 @@
       }
     });
 
-    // ===== Vista previa de la foto =====
-    document.getElementById('newImageFile').addEventListener('change', (e) => {
-      const file = e.target.files[0];
+    // ===== Selector de foto (mejorado para móvil) =====
+    const fileInput = document.getElementById('newImageFile');
+    const fileBtn = document.getElementById('fileBtn');
+    const fileBtnText = document.getElementById('fileBtnText');
+
+    // Al tocar el botón personalizado, abrimos el input de archivo
+    fileBtn.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
       selectedFile = file || null;
 
       const previewBox = document.getElementById('previewBox');
       const previewImg = document.getElementById('previewImg');
 
       if (file) {
+        fileBtn.classList.add('has-file');
+        fileBtnText.textContent = file.name.length > 28 ? file.name.slice(0, 25) + '...' : file.name;
+
         const reader = new FileReader();
         reader.onload = (ev) => {
           previewImg.src = ev.target.result;
@@ -367,6 +423,8 @@
         };
         reader.readAsDataURL(file);
       } else {
+        fileBtn.classList.remove('has-file');
+        fileBtnText.textContent = 'Elegir foto de la galería';
         previewBox.style.display = 'none';
       }
     });
@@ -420,7 +478,6 @@
       btn.textContent = 'Subiendo...';
 
       try {
-        // 1. Subir la imagen
         const formData = new FormData();
         formData.append('file', selectedFile);
 
@@ -436,9 +493,8 @@
         }
 
         const uploadData = await uploadRes.json();
-        const imagePath = uploadData.path; // ej: /images/abc123.jpg
+        const imagePath = uploadData.path;
 
-        // 2. Crear el producto
         const res = await fetch('/api/admin/products', {
           method: 'POST',
           headers: headers(),
@@ -455,9 +511,11 @@
         // Limpiar formulario
         document.getElementById('newName').value = '';
         document.getElementById('newPrice').value = '';
-        document.getElementById('newImageFile').value = '';
-        document.getElementById('previewBox').style.display = 'none';
+        fileInput.value = '';
         selectedFile = null;
+        fileBtn.classList.remove('has-file');
+        fileBtnText.textContent = 'Elegir foto de la galería';
+        document.getElementById('previewBox').style.display = 'none';
 
         showToast('Producto agregado');
         renderProductList();
