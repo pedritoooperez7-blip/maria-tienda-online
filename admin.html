@@ -14,7 +14,6 @@
       --gold: #c9a86c;
       --border: #e8e2d9;
       --danger: #c0392b;
-      --success: #27ae60;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -52,8 +51,8 @@
       font-size: 0.9rem;
       margin-bottom: 1.8rem;
     }
-    input, button, textarea { font-family: inherit; font-size: 0.95rem; }
-    input[type="password"], input[type="text"], input[type="number"], input[type="url"] {
+    input, button { font-family: inherit; font-size: 0.95rem; }
+    input[type="password"], input[type="text"], input[type="number"] {
       width: 100%;
       padding: 0.75rem 1rem;
       border: 1px solid var(--border);
@@ -74,6 +73,7 @@
       transition: opacity 0.2s;
     }
     .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-danger {
       background: var(--danger);
       color: white;
@@ -177,6 +177,25 @@
       margin-top: -0.5rem;
       margin-bottom: 1rem;
     }
+    .preview-box {
+      margin: 0.8rem 0 1rem;
+      display: none;
+    }
+    .preview-box img {
+      max-width: 160px;
+      max-height: 160px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    input[type="file"] {
+      width: 100%;
+      padding: 0.6rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: #faf9f7;
+      margin-bottom: 0.5rem;
+    }
   </style>
 </head>
 <body>
@@ -188,8 +207,7 @@
       <input type="password" id="passwordInput" placeholder="Clave de administrador" autocomplete="current-password">
       <button class="btn" id="loginBtn">Entrar</button>
       <p style="margin-top:1.2rem;font-size:0.8rem;color:var(--muted);">
-        Por defecto: <strong>esencia2026</strong><br>
-        (o la variable de entorno <code>ADMIN_KEY</code>)
+        Por defecto: <strong>esencia2026</strong>
       </p>
     </div>
   </div>
@@ -206,7 +224,7 @@
     <div class="container">
       <div class="section">
         <h2>Número de WhatsApp</h2>
-        <p class="hint">Incluye código de país (ej: 5351234567). Se usa en todos los botones "Consultar por WhatsApp".</p>
+        <p class="hint">Incluye código de país (ej: 5351234567).</p>
         <label for="whatsappInput">Número de teléfono</label>
         <input type="text" id="whatsappInput" placeholder="5350000000">
         <button class="btn" id="saveWhatsappBtn" style="margin-top:0.5rem;width:auto;padding:0.6rem 1.5rem;">Guardar número</button>
@@ -224,9 +242,15 @@
             <input type="number" id="newPrice" placeholder="48.00" step="0.01" min="0">
           </div>
         </div>
-        <label>URL de la imagen</label>
-        <input type="url" id="newImage" placeholder="https://...">
-        <p class="hint">Sube la imagen a Imgur o Postimages y pega el enlace aquí.</p>
+
+        <label>Foto del producto</label>
+        <input type="file" id="newImageFile" accept="image/*">
+        <p class="hint">Selecciona una foto de tu galería. Se comprimirá automáticamente.</p>
+
+        <div class="preview-box" id="previewBox">
+          <img id="previewImg" alt="Vista previa">
+        </div>
+
         <button class="btn" id="addProductBtn" style="width:auto;padding:0.6rem 1.5rem;">Agregar producto</button>
       </div>
 
@@ -242,27 +266,25 @@
   <script>
     const STORAGE_KEY = 'esencia_admin_key';
     let adminKey = sessionStorage.getItem(STORAGE_KEY) || '';
+    let selectedFile = null;
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2500);
+      setTimeout(() => t.classList.remove('show'), 2800);
     }
 
-    function headers() {
-      return {
-        'Content-Type': 'application/json',
-        'X-Admin-Key': adminKey
-      };
+    function headers(isJson = true) {
+      const h = { 'X-Admin-Key': adminKey };
+      if (isJson) h['Content-Type'] = 'application/json';
+      return h;
     }
 
     // ===== Login =====
     document.getElementById('loginBtn').addEventListener('click', async () => {
       const pass = document.getElementById('passwordInput').value.trim();
       if (!pass) return;
-
-      // Probamos la clave haciendo una petición a un endpoint protegido
       try {
         const res = await fetch('/api/admin/config', {
           headers: { 'X-Admin-Key': pass }
@@ -329,6 +351,26 @@
       }
     });
 
+    // ===== Vista previa de la foto =====
+    document.getElementById('newImageFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      selectedFile = file || null;
+
+      const previewBox = document.getElementById('previewBox');
+      const previewImg = document.getElementById('previewImg');
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          previewImg.src = ev.target.result;
+          previewBox.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      } else {
+        previewBox.style.display = 'none';
+      }
+    });
+
     // ===== Productos =====
     async function renderProductList() {
       const list = document.getElementById('productList');
@@ -345,7 +387,7 @@
 
         list.innerHTML = products.map(p => `
           <div class="product-item">
-            <img src="${p.image}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/56'">
+            <img src="${p.image}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/56?text=Sin+foto'">
             <div class="info">
               <strong>${p.name}</strong>
               <span>$${Number(p.price).toFixed(2)}</span>
@@ -363,28 +405,67 @@
     document.getElementById('addProductBtn').addEventListener('click', async () => {
       const name = document.getElementById('newName').value.trim();
       const price = parseFloat(document.getElementById('newPrice').value);
-      const image = document.getElementById('newImage').value.trim();
+      const btn = document.getElementById('addProductBtn');
 
-      if (!name || isNaN(price) || !image) {
-        showToast('Completa todos los campos');
+      if (!name || isNaN(price)) {
+        showToast('Completa nombre y precio');
+        return;
+      }
+      if (!selectedFile) {
+        showToast('Selecciona una foto');
         return;
       }
 
+      btn.disabled = true;
+      btn.textContent = 'Subiendo...';
+
       try {
+        // 1. Subir la imagen
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        const uploadRes = await fetch('/api/admin/upload', {
+          method: 'POST',
+          headers: { 'X-Admin-Key': adminKey },
+          body: formData
+        });
+
+        if (!uploadRes.ok) {
+          const err = await uploadRes.json().catch(() => ({}));
+          throw new Error(err.detail || 'Error al subir la imagen');
+        }
+
+        const uploadData = await uploadRes.json();
+        const imagePath = uploadData.path; // ej: /images/abc123.jpg
+
+        // 2. Crear el producto
         const res = await fetch('/api/admin/products', {
           method: 'POST',
           headers: headers(),
-          body: JSON.stringify({ name, price, image, active: true })
+          body: JSON.stringify({
+            name,
+            price,
+            image: imagePath,
+            active: true
+          })
         });
-        if (!res.ok) throw new Error();
 
+        if (!res.ok) throw new Error('Error al crear el producto');
+
+        // Limpiar formulario
         document.getElementById('newName').value = '';
         document.getElementById('newPrice').value = '';
-        document.getElementById('newImage').value = '';
+        document.getElementById('newImageFile').value = '';
+        document.getElementById('previewBox').style.display = 'none';
+        selectedFile = null;
+
         showToast('Producto agregado');
         renderProductList();
       } catch (e) {
-        showToast('Error al agregar producto');
+        showToast(e.message || 'Error al agregar producto');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Agregar producto';
       }
     });
 
@@ -403,7 +484,6 @@
       }
     }
 
-    // Auto-login si ya hay clave guardada
     if (adminKey) {
       showAdmin();
     }
