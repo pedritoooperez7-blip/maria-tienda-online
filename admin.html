@@ -52,11 +52,8 @@
       font-size: 0.9rem;
       margin-bottom: 1.8rem;
     }
-    input, button, textarea {
-      font-family: inherit;
-      font-size: 0.95rem;
-    }
-    input[type="password"], input[type="text"], input[type="number"], input[type="url"], textarea {
+    input, button, textarea { font-family: inherit; font-size: 0.95rem; }
+    input[type="password"], input[type="text"], input[type="number"], input[type="url"] {
       width: 100%;
       padding: 0.75rem 1rem;
       border: 1px solid var(--border);
@@ -64,10 +61,7 @@
       margin-bottom: 1rem;
       background: #faf9f7;
     }
-    input:focus, textarea:focus {
-      outline: none;
-      border-color: var(--gold);
-    }
+    input:focus { outline: none; border-color: var(--gold); }
     .btn {
       width: 100%;
       padding: 0.8rem;
@@ -80,10 +74,6 @@
       transition: opacity 0.2s;
     }
     .btn:hover { opacity: 0.9; }
-    .btn-secondary {
-      background: #e8e2d9;
-      color: var(--text);
-    }
     .btn-danger {
       background: var(--danger);
       color: white;
@@ -98,8 +88,6 @@
       text-align: center;
       display: none;
     }
-
-    /* Admin panel */
     .admin-panel { display: none; }
     .admin-header {
       background: white;
@@ -150,11 +138,7 @@
       color: var(--muted);
       margin-bottom: 0.35rem;
     }
-    .product-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.8rem;
-    }
+    .product-list { display: flex; flex-direction: column; gap: 0.8rem; }
     .product-item {
       display: flex;
       align-items: center;
@@ -165,26 +149,12 @@
       background: #faf9f7;
     }
     .product-item img {
-      width: 56px;
-      height: 56px;
-      object-fit: cover;
-      border-radius: 8px;
+      width: 56px; height: 56px; object-fit: cover; border-radius: 8px;
     }
-    .product-item .info {
-      flex: 1;
-    }
-    .product-item .info strong {
-      display: block;
-      font-size: 0.95rem;
-    }
-    .product-item .info span {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .actions {
-      display: flex;
-      gap: 0.5rem;
-    }
+    .product-item .info { flex: 1; }
+    .product-item .info strong { display: block; font-size: 0.95rem; }
+    .product-item .info span { font-size: 0.85rem; color: var(--muted); }
+    .actions { display: flex; gap: 0.5rem; }
     .toast {
       position: fixed;
       bottom: 1.5rem;
@@ -210,39 +180,38 @@
   </style>
 </head>
 <body>
-  <!-- Pantalla de login -->
   <div class="login-screen" id="loginScreen">
     <div class="login-box">
       <h1>Esencia</h1>
       <p>Panel de administración</p>
-      <div class="error" id="loginError">Contraseña incorrecta</div>
-      <input type="password" id="passwordInput" placeholder="Contraseña" autocomplete="current-password">
+      <div class="error" id="loginError">Clave incorrecta</div>
+      <input type="password" id="passwordInput" placeholder="Clave de administrador" autocomplete="current-password">
       <button class="btn" id="loginBtn">Entrar</button>
-      <p style="margin-top:1.2rem;font-size:0.8rem;color:var(--muted);">Contraseña por defecto: <strong>esencia2026</strong></p>
+      <p style="margin-top:1.2rem;font-size:0.8rem;color:var(--muted);">
+        Por defecto: <strong>esencia2026</strong><br>
+        (o la variable de entorno <code>ADMIN_KEY</code>)
+      </p>
     </div>
   </div>
 
-  <!-- Panel admin -->
   <div class="admin-panel" id="adminPanel">
     <div class="admin-header">
       <h1>Esencia Admin</h1>
       <div>
-        <a href="index.html" style="margin-right:1rem;">Ver tienda</a>
+        <a href="/" style="margin-right:1rem;">Ver tienda</a>
         <a href="#" id="logoutBtn">Cerrar sesión</a>
       </div>
     </div>
 
     <div class="container">
-      <!-- Configuración WhatsApp -->
       <div class="section">
         <h2>Número de WhatsApp</h2>
-        <p class="hint">Incluye el código del país (ej: 5351234567 para Cuba). Este número se usa en todos los botones "Consultar por WhatsApp".</p>
+        <p class="hint">Incluye código de país (ej: 5351234567). Se usa en todos los botones "Consultar por WhatsApp".</p>
         <label for="whatsappInput">Número de teléfono</label>
         <input type="text" id="whatsappInput" placeholder="5350000000">
         <button class="btn" id="saveWhatsappBtn" style="margin-top:0.5rem;width:auto;padding:0.6rem 1.5rem;">Guardar número</button>
       </div>
 
-      <!-- Agregar producto -->
       <div class="section">
         <h2>Agregar nuevo producto</h2>
         <div class="form-row">
@@ -257,16 +226,13 @@
         </div>
         <label>URL de la imagen</label>
         <input type="url" id="newImage" placeholder="https://...">
-        <p class="hint">Puedes subir la imagen a <a href="https://imgur.com" target="_blank">Imgur</a> o <a href="https://postimages.org" target="_blank">Postimages</a> y pegar el enlace aquí.</p>
+        <p class="hint">Sube la imagen a Imgur o Postimages y pega el enlace aquí.</p>
         <button class="btn" id="addProductBtn" style="width:auto;padding:0.6rem 1.5rem;">Agregar producto</button>
       </div>
 
-      <!-- Lista de productos -->
       <div class="section">
         <h2>Productos actuales (<span id="productCount">0</span>)</h2>
-        <div class="product-list" id="productList">
-          <!-- se llena con JS -->
-        </div>
+        <div class="product-list" id="productList"></div>
       </div>
     </div>
   </div>
@@ -274,35 +240,8 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const ADMIN_PASSWORD = 'esencia2026';
-    const STORAGE_PRODUCTS = 'esencia_products';
-    const STORAGE_CONFIG = 'esencia_config';
-    const STORAGE_AUTH = 'esencia_admin_auth';
-
-    // ===== Helpers =====
-    function getProducts() {
-      try {
-        const raw = localStorage.getItem(STORAGE_PRODUCTS);
-        if (raw) return JSON.parse(raw);
-      } catch(e) {}
-      return [];
-    }
-
-    function saveProducts(products) {
-      localStorage.setItem(STORAGE_PRODUCTS, JSON.stringify(products));
-    }
-
-    function getConfig() {
-      try {
-        const raw = localStorage.getItem(STORAGE_CONFIG);
-        if (raw) return JSON.parse(raw);
-      } catch(e) {}
-      return { whatsapp: '5350000000' };
-    }
-
-    function saveConfig(config) {
-      localStorage.setItem(STORAGE_CONFIG, JSON.stringify(config));
-    }
+    const STORAGE_KEY = 'esencia_admin_key';
+    let adminKey = sessionStorage.getItem(STORAGE_KEY) || '';
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -311,17 +250,31 @@
       setTimeout(() => t.classList.remove('show'), 2500);
     }
 
-    function isAuthenticated() {
-      return sessionStorage.getItem(STORAGE_AUTH) === 'true';
+    function headers() {
+      return {
+        'Content-Type': 'application/json',
+        'X-Admin-Key': adminKey
+      };
     }
 
     // ===== Login =====
-    document.getElementById('loginBtn').addEventListener('click', () => {
-      const pass = document.getElementById('passwordInput').value;
-      if (pass === ADMIN_PASSWORD) {
-        sessionStorage.setItem(STORAGE_AUTH, 'true');
-        showAdmin();
-      } else {
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const pass = document.getElementById('passwordInput').value.trim();
+      if (!pass) return;
+
+      // Probamos la clave haciendo una petición a un endpoint protegido
+      try {
+        const res = await fetch('/api/admin/config', {
+          headers: { 'X-Admin-Key': pass }
+        });
+        if (res.ok) {
+          adminKey = pass;
+          sessionStorage.setItem(STORAGE_KEY, pass);
+          showAdmin();
+        } else {
+          document.getElementById('loginError').style.display = 'block';
+        }
+      } catch (e) {
         document.getElementById('loginError').style.display = 'block';
       }
     });
@@ -332,7 +285,7 @@
 
     document.getElementById('logoutBtn').addEventListener('click', (e) => {
       e.preventDefault();
-      sessionStorage.removeItem(STORAGE_AUTH);
+      sessionStorage.removeItem(STORAGE_KEY);
       location.reload();
     });
 
@@ -344,49 +297,70 @@
     }
 
     // ===== WhatsApp =====
-    function loadWhatsapp() {
-      const config = getConfig();
-      document.getElementById('whatsappInput').value = config.whatsapp || '';
+    async function loadWhatsapp() {
+      try {
+        const res = await fetch('/api/admin/config', { headers: headers() });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        document.getElementById('whatsappInput').value = data.whatsapp || '';
+      } catch (e) {
+        showToast('Error al cargar configuración');
+      }
     }
 
-    document.getElementById('saveWhatsappBtn').addEventListener('click', () => {
+    document.getElementById('saveWhatsappBtn').addEventListener('click', async () => {
       const number = document.getElementById('whatsappInput').value.trim();
       if (!number) {
         showToast('Escribe un número válido');
         return;
       }
-      const config = getConfig();
-      config.whatsapp = number;
-      saveConfig(config);
-      showToast('Número de WhatsApp guardado');
+      try {
+        const res = await fetch('/api/admin/config', {
+          method: 'PUT',
+          headers: headers(),
+          body: JSON.stringify({ whatsapp: number })
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        document.getElementById('whatsappInput').value = data.whatsapp;
+        showToast('Número de WhatsApp guardado');
+      } catch (e) {
+        showToast('Error al guardar');
+      }
     });
 
     // ===== Productos =====
-    function renderProductList() {
-      const products = getProducts();
+    async function renderProductList() {
       const list = document.getElementById('productList');
-      document.getElementById('productCount').textContent = products.length;
+      try {
+        const res = await fetch('/api/admin/products', { headers: headers() });
+        if (!res.ok) throw new Error();
+        const products = await res.json();
+        document.getElementById('productCount').textContent = products.length;
 
-      if (products.length === 0) {
-        list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:1.5rem;">No hay productos aún. Agrega el primero arriba.</p>';
-        return;
+        if (products.length === 0) {
+          list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:1.5rem;">No hay productos aún.</p>';
+          return;
+        }
+
+        list.innerHTML = products.map(p => `
+          <div class="product-item">
+            <img src="${p.image}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/56'">
+            <div class="info">
+              <strong>${p.name}</strong>
+              <span>$${Number(p.price).toFixed(2)}</span>
+            </div>
+            <div class="actions">
+              <button class="btn btn-danger" onclick="deleteProduct(${p.id})">Eliminar</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        list.innerHTML = '<p style="color:var(--danger);">Error al cargar productos</p>';
       }
-
-      list.innerHTML = products.map((p, index) => `
-        <div class="product-item">
-          <img src="${p.image}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/56'">
-          <div class="info">
-            <strong>${p.name}</strong>
-            <span>$${Number(p.price).toFixed(2)}</span>
-          </div>
-          <div class="actions">
-            <button class="btn btn-danger" onclick="deleteProduct(${index})">Eliminar</button>
-          </div>
-        </div>
-      `).join('');
     }
 
-    document.getElementById('addProductBtn').addEventListener('click', () => {
+    document.getElementById('addProductBtn').addEventListener('click', async () => {
       const name = document.getElementById('newName').value.trim();
       const price = parseFloat(document.getElementById('newPrice').value);
       const image = document.getElementById('newImage').value.trim();
@@ -396,39 +370,41 @@
         return;
       }
 
-      const products = getProducts();
-      const newId = products.length ? Math.max(...products.map(p => p.id || 0)) + 1 : 1;
+      try {
+        const res = await fetch('/api/admin/products', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify({ name, price, image, active: true })
+        });
+        if (!res.ok) throw new Error();
 
-      products.push({
-        id: newId,
-        name: name,
-        price: price,
-        image: image,
-        active: true
-      });
-
-      saveProducts(products);
-      renderProductList();
-
-      // Limpiar formulario
-      document.getElementById('newName').value = '';
-      document.getElementById('newPrice').value = '';
-      document.getElementById('newImage').value = '';
-
-      showToast('Producto agregado');
+        document.getElementById('newName').value = '';
+        document.getElementById('newPrice').value = '';
+        document.getElementById('newImage').value = '';
+        showToast('Producto agregado');
+        renderProductList();
+      } catch (e) {
+        showToast('Error al agregar producto');
+      }
     });
 
-    function deleteProduct(index) {
+    async function deleteProduct(id) {
       if (!confirm('¿Eliminar este producto?')) return;
-      const products = getProducts();
-      products.splice(index, 1);
-      saveProducts(products);
-      renderProductList();
-      showToast('Producto eliminado');
+      try {
+        const res = await fetch('/api/admin/products/' + id, {
+          method: 'DELETE',
+          headers: headers()
+        });
+        if (!res.ok) throw new Error();
+        showToast('Producto eliminado');
+        renderProductList();
+      } catch (e) {
+        showToast('Error al eliminar');
+      }
     }
 
-    // Inicializar
-    if (isAuthenticated()) {
+    // Auto-login si ya hay clave guardada
+    if (adminKey) {
       showAdmin();
     }
   </script>
