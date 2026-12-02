@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | Esencia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f3eb;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b6560;
+      --gold: #c9a86c;
+      --border: #e8e2d9;
+      --danger: #c0392b;
+      --success: #27ae60;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .login-box {
+      background: var(--card);
+      padding: 2.5rem;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+    }
+    .login-box h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      text-align: center;
+      margin-bottom: 0.3rem;
+      color: var(--gold);
+    }
+    .login-box p {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.8rem;
+    }
+    input, button, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    input[type="password"], input[type="text"], input[type="number"], input[type="url"], textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      background: #faf9f7;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .btn {
+      width: 100%;
+      padding: 0.8rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--gold);
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-secondary {
+      background: #e8e2d9;
+      color: var(--text);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.8rem;
+      width: auto;
+    }
+    .error {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      text-align: center;
+      display: none;
+    }
+
+    /* Admin panel */
+    .admin-panel { display: none; }
+    .admin-header {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .admin-header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      color: var(--gold);
+    }
+    .admin-header a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+    .section {
+      background: white;
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+    }
+    .section h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1.2rem;
+      font-weight: 600;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .product-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+    .product-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #faf9f7;
+    }
+    .product-item img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    .product-item .info {
+      flex: 1;
+    }
+    .product-item .info strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+    .product-item .info span {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 1000;
+    }
+    .toast.show { opacity: 1; }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: -0.5rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- Pantalla de login -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-box">
+      <h1>Esencia</h1>
+      <p>Panel de administración</p>
+      <div class="error" id="loginError">Contraseña incorrecta</div>
+      <input type="password" id="passwordInput" placeholder="Contraseña" autocomplete="current-password">
+      <button class="btn" id="loginBtn">Entrar</button>
+      <p style="margin-top:1.2rem;font-size:0.8rem;color:var(--muted);">Contraseña por defecto: <strong>esencia2026</strong></p>
+    </div>
+  </div>
+
+  <!-- Panel admin -->
+  <div class="admin-panel" id="adminPanel">
+    <div class="admin-header">
+      <h1>Esencia Admin</h1>
+      <div>
+        <a href="index.html" style="margin-right:1rem;">Ver tienda</a>
+        <a href="#" id="logoutBtn">Cerrar sesión</a>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Configuración WhatsApp -->
+      <div class="section">
+        <h2>Número de WhatsApp</h2>
+        <p class="hint">Incluye el código del país (ej: 5351234567 para Cuba). Este número se usa en todos los botones "Consultar por WhatsApp".</p>
+        <label for="whatsappInput">Número de teléfono</label>
+        <input type="text" id="whatsappInput" placeholder="5350000000">
+        <button class="btn" id="saveWhatsappBtn" style="margin-top:0.5rem;width:auto;padding:0.6rem 1.5rem;">Guardar número</button>
+      </div>
+
+      <!-- Agregar producto -->
+      <div class="section">
+        <h2>Agregar nuevo producto</h2>
+        <div class="form-row">
+          <div>
+            <label>Nombre del perfume</label>
+            <input type="text" id="newName" placeholder="Ej: Nuit d'Or">
+          </div>
+          <div>
+            <label>Precio (USD)</label>
+            <input type="number" id="newPrice" placeholder="48.00" step="0.01" min="0">
+          </div>
+        </div>
+        <label>URL de la imagen</label>
+        <input type="url" id="newImage" placeholder="https://...">
+        <p class="hint">Puedes subir la imagen a <a href="https://imgur.com" target="_blank">Imgur</a> o <a href="https://postimages.org" target="_blank">Postimages</a> y pegar el enlace aquí.</p>
+        <button class="btn" id="addProductBtn" style="width:auto;padding:0.6rem 1.5rem;">Agregar producto</button>
+      </div>
+
+      <!-- Lista de productos -->
+      <div class="section">
+        <h2>Productos actuales (<span id="productCount">0</span>)</h2>
+        <div class="product-list" id="productList">
+          <!-- se llena con JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ADMIN_PASSWORD = 'esencia2026';
+    const STORAGE_PRODUCTS = 'esencia_products';
+    const STORAGE_CONFIG = 'esencia_config';
+    const STORAGE_AUTH = 'esencia_admin_auth';
+
+    // ===== Helpers =====
+    function getProducts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PRODUCTS);
+        if (raw) return JSON.parse(raw);
+      } catch(e) {}
+      return [];
+    }
+
+    function saveProducts(products) {
+      localStorage.setItem(STORAGE_PRODUCTS, JSON.stringify(products));
+    }
+
+    function getConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CONFIG);
+        if (raw) return JSON.parse(raw);
+      } catch(e) {}
+      return { whatsapp: '5350000000' };
+    }
+
+    function saveConfig(config) {
+      localStorage.setItem(STORAGE_CONFIG, JSON.stringify(config));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function isAuthenticated() {
+      return sessionStorage.getItem(STORAGE_AUTH) === 'true';
+    }
+
+    // ===== Login =====
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const pass = document.getElementById('passwordInput').value;
+      if (pass === ADMIN_PASSWORD) {
+        sessionStorage.setItem(STORAGE_AUTH, 'true');
+        showAdmin();
+      } else {
+        document.getElementById('loginError').style.display = 'block';
+      }
+    });
+
+    document.getElementById('passwordInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      sessionStorage.removeItem(STORAGE_AUTH);
+      location.reload();
+    });
+
+    function showAdmin() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('adminPanel').style.display = 'block';
+      loadWhatsapp();
+      renderProductList();
+    }
+
+    // ===== WhatsApp =====
+    function loadWhatsapp() {
+      const config = getConfig();
+      document.getElementById('whatsappInput').value = config.whatsapp || '';
+    }
+
+    document.getElementById('saveWhatsappBtn').addEventListener('click', () => {
+      const number = document.getElementById('whatsappInput').value.trim();
+      if (!number) {
+        showToast('Escribe un número válido');
+        return;
+      }
+      const config = getConfig();
+      config.whatsapp = number;
+      saveConfig(config);
+      showToast('Número de WhatsApp guardado');
+    });
+
+    // ===== Productos =====
+    function renderProductList() {
+      const products = getProducts();
+      const list = document.getElementById('productList');
+      document.getElementById('productCount').textContent = products.length;
+
+      if (products.length === 0) {
+        list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:1.5rem;">No hay productos aún. Agrega el primero arriba.</p>';
+        return;
+      }
+
+      list.innerHTML = products.map((p, index) => `
+        <div class="product-item">
+          <img src="${p.image}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/56'">
+          <div class="info">
+            <strong>${p.name}</strong>
+            <span>$${Number(p.price).toFixed(2)}</span>
+          </div>
+          <div class="actions">
+            <button class="btn btn-danger" onclick="deleteProduct(${index})">Eliminar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('addProductBtn').addEventListener('click', () => {
+      const name = document.getElementById('newName').value.trim();
+      const price = parseFloat(document.getElementById('newPrice').value);
+      const image = document.getElementById('newImage').value.trim();
+
+      if (!name || isNaN(price) || !image) {
+        showToast('Completa todos los campos');
+        return;
+      }
+
+      const products = getProducts();
+      const newId = products.length ? Math.max(...products.map(p => p.id || 0)) + 1 : 1;
+
+      products.push({
+        id: newId,
+        name: name,
+        price: price,
+        image: image,
+        active: true
+      });
+
+      saveProducts(products);
+      renderProductList();
+
+      // Limpiar formulario
+      document.getElementById('newName').value = '';
+      document.getElementById('newPrice').value = '';
+      document.getElementById('newImage').value = '';
+
+      showToast('Producto agregado');
+    });
+
+    function deleteProduct(index) {
+      if (!confirm('¿Eliminar este producto?')) return;
+      const products = getProducts();
+      products.splice(index, 1);
+      saveProducts(products);
+      renderProductList();
+      showToast('Producto eliminado');
+    }
+
+    // Inicializar
+    if (isAuthenticated()) {
+      showAdmin();
+    }
+  </script>
+</body>
+</html>
