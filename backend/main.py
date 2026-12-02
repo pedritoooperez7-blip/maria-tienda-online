@@ -13,7 +13,6 @@ from typing import List, Optional
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
-from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, Field
 
@@ -30,12 +29,13 @@ DB_PATH = os.getenv("DB_PATH", "/data/esencia.db")
 # Carpeta donde se guardan las fotos (dentro del volumen persistente)
 IMAGES_DIR = os.getenv("IMAGES_DIR", "/data/images")
 
-# Configuración de compresión
-MAX_IMAGE_WIDTH = 800          # px
-JPEG_QUALITY = 78              # calidad 1-95 (78 es buen balance)
+# Tamaño fijo igual al de las imágenes de prueba (Unsplash w=500&h=600)
+TARGET_WIDTH = 500
+TARGET_HEIGHT = 600
+JPEG_QUALITY = 82
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024  # 12 MB máximo por foto original
 
-app = FastAPI(title="Esencia API", version="1.1")
+app = FastAPI(title="Esencia API", version="1.2")
 
 app.add_middleware(
     CORSMiddleware,
@@ -53,7 +53,7 @@ app.add_middleware(
 class ProductIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     price: float = Field(..., gt=0)
-    image: str = Field(..., min_length=5)  # ruta relativa, ej: /images/xxx.jpg
+    image: str = Field(..., min_length=5)
     active: bool = True
 
 
@@ -74,7 +74,7 @@ class ConfigOut(BaseModel):
 
 
 class UploadResponse(BaseModel):
-    path: str  # ruta pública de la imagen (ej: /images/abc123.jpg)
+    path: str
 
 
 # ---------------------------------------------------------------------------
@@ -96,13 +96,16 @@ def get_db():
 
 
 def compress_image(file_bytes: bytes) -> bytes:
-    """Redimensiona y comprime la imagen a JPEG."""
+    """
+    Recorta al centro y redimensiona a exactamente 500x600
+    (mismo tamaño que las fotos de prueba).
+    """
     try:
         img = Image.open(io.BytesIO(file_bytes))
     except Exception:
         raise HTTPException(400, "Archivo de imagen no válido")
 
-    # Convertir a RGB si tiene transparencia (PNG, etc.)
+    # Convertir a RGB (quita transparencia)
     if img.mode in ("RGBA", "P", "LA"):
         background = Image.new("RGB", img.size, (255, 255, 255))
         if img.mode == "P":
@@ -112,13 +115,25 @@ def compress_image(file_bytes: bytes) -> bytes:
     elif img.mode != "RGB":
         img = img.convert("RGB")
 
-    # Redimensionar si es muy grande
-    if img.width > MAX_IMAGE_WIDTH:
-        ratio = MAX_IMAGE_WIDTH / float(img.width)
-        new_height = int(img.height * ratio)
-        img = img.resize((MAX_IMAGE_WIDTH, new_height), Image.Resampling.LANCZOS)
+    # --- Center crop al ratio 500:600 (5:6) ---
+    target_ratio = TARGET_WIDTH / TARGET_HEIGHT  # 5/6 ≈ 0.833
+    img_ratio = img.width / img.height
 
-    # Guardar como JPEG comprimido
+    if img_ratio > target_ratio:
+        # Imagen más ancha → recortar lados
+        new_width = int(img.height * target_ratio)
+        left = (img.width - new_width) // 2
+        img = img.crop((left, 0, left + new_width, img.height))
+    else:
+        # Imagen más alta → recortar arriba/abajo
+        new_height = int(img.width / target_ratio)
+        top = (img.height - new_height) // 2
+        img = img.crop((0, top, img.width, top + new_height))
+
+    # Redimensionar exactamente a 500x600
+    img = img.resize((TARGET_WIDTH, TARGET_HEIGHT), Image.Resampling.LANCZOS)
+
+    # Guardar como JPEG optimizado
     output = io.BytesIO()
     img.save(output, format="JPEG", quality=JPEG_QUALITY, optimize=True)
     return output.getvalue()
@@ -189,7 +204,7 @@ async def admin_upload_image(
     file: UploadFile = File(...),
     _: bool = Depends(require_admin),
 ):
-    """Sube una foto desde la galería, la comprime y la guarda en el volumen."""
+    """Sube una foto, la recorta a 500x600 y la comprime."""
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(400, "Solo se permiten archivos de imagen")
 
@@ -199,14 +214,12 @@ async def admin_upload_image(
 
     compressed = compress_image(raw)
 
-    # Nombre único
     filename = f"{uuid.uuid4().hex}.jpg"
     filepath = os.path.join(IMAGES_DIR, filename)
 
     with open(filepath, "wb") as f:
         f.write(compressed)
 
-    # Ruta pública que usará el frontend
     public_path = f"/images/{filename}"
     return UploadResponse(path=public_path)
 
@@ -254,7 +267,6 @@ def admin_delete_product(
     _: bool = Depends(require_admin),
     conn=Depends(get_db),
 ):
-    # Intentamos borrar también el archivo de imagen si es local
     product = _db.get_product(conn, product_id)
     if product and product["image"].startswith("/images/"):
         filename = product["image"].replace("/images/", "")
@@ -296,8 +308,6 @@ def admin_update_config(
 
 @app.get("/images/{filename}")
 def serve_image(filename: str):
-    """Sirve las fotos subidas desde el volumen."""
-    # Seguridad básica: solo nombres de archivo simples
     if "/" in filename or "\\" in filename or ".." in filename:
         raise HTTPException(400, "Nombre de archivo inválido")
 
