@@ -1,17 +1,20 @@
 """
 Esencia - Tienda online de perfumes
-Backend FastAPI + SQLite
+Backend FastAPI + SQLite + subida de imágenes comprimidas
 """
 
 from __future__ import annotations
 
+import io
 import os
+import uuid
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from PIL import Image
 from pydantic import BaseModel, Field
 
 from . import db as _db
@@ -22,12 +25,17 @@ from . import db as _db
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN_KEY = os.getenv("ADMIN_KEY", "esencia2026")
-
-# Por defecto usa /data (carpeta del volumen en Railway).
-# Si no existe el volumen, cae a la carpeta del proyecto.
 DB_PATH = os.getenv("DB_PATH", "/data/esencia.db")
 
-app = FastAPI(title="Esencia API", version="1.0")
+# Carpeta donde se guardan las fotos (dentro del volumen persistente)
+IMAGES_DIR = os.getenv("IMAGES_DIR", "/data/images")
+
+# Configuración de compresión
+MAX_IMAGE_WIDTH = 800          # px
+JPEG_QUALITY = 78              # calidad 1-95 (78 es buen balance)
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024  # 12 MB máximo por foto original
+
+app = FastAPI(title="Esencia API", version="1.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -45,7 +53,7 @@ app.add_middleware(
 class ProductIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     price: float = Field(..., gt=0)
-    image: str = Field(..., min_length=5)
+    image: str = Field(..., min_length=5)  # ruta relativa, ej: /images/xxx.jpg
     active: bool = True
 
 
@@ -65,8 +73,12 @@ class ConfigOut(BaseModel):
     whatsapp: str
 
 
+class UploadResponse(BaseModel):
+    path: str  # ruta pública de la imagen (ej: /images/abc123.jpg)
+
+
 # ---------------------------------------------------------------------------
-# Helpers de autenticación admin
+# Helpers
 # ---------------------------------------------------------------------------
 
 def require_admin(x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key")):
@@ -83,14 +95,43 @@ def get_db():
         conn.close()
 
 
+def compress_image(file_bytes: bytes) -> bytes:
+    """Redimensiona y comprime la imagen a JPEG."""
+    try:
+        img = Image.open(io.BytesIO(file_bytes))
+    except Exception:
+        raise HTTPException(400, "Archivo de imagen no válido")
+
+    # Convertir a RGB si tiene transparencia (PNG, etc.)
+    if img.mode in ("RGBA", "P", "LA"):
+        background = Image.new("RGB", img.size, (255, 255, 255))
+        if img.mode == "P":
+            img = img.convert("RGBA")
+        background.paste(img, mask=img.split()[-1] if img.mode in ("RGBA", "LA") else None)
+        img = background
+    elif img.mode != "RGB":
+        img = img.convert("RGB")
+
+    # Redimensionar si es muy grande
+    if img.width > MAX_IMAGE_WIDTH:
+        ratio = MAX_IMAGE_WIDTH / float(img.width)
+        new_height = int(img.height * ratio)
+        img = img.resize((MAX_IMAGE_WIDTH, new_height), Image.Resampling.LANCZOS)
+
+    # Guardar como JPEG comprimido
+    output = io.BytesIO()
+    img.save(output, format="JPEG", quality=JPEG_QUALITY, optimize=True)
+    return output.getvalue()
+
+
 # ---------------------------------------------------------------------------
 # Eventos de arranque
 # ---------------------------------------------------------------------------
 
 @app.on_event("startup")
 def on_startup():
-    # Asegura que exista el directorio del volumen
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    os.makedirs(IMAGES_DIR, exist_ok=True)
     _db.init_db(DB_PATH)
 
 
@@ -105,7 +146,6 @@ def health():
 
 @app.get("/api/products", response_model=List[ProductOut])
 def api_list_products(conn=Depends(get_db)):
-    """Lista de productos activos (público)."""
     rows = _db.list_products(conn, only_active=True)
     return [
         ProductOut(
@@ -121,13 +161,12 @@ def api_list_products(conn=Depends(get_db)):
 
 @app.get("/api/config", response_model=ConfigOut)
 def api_get_config(conn=Depends(get_db)):
-    """Configuración pública (solo el número de WhatsApp)."""
     whatsapp = _db.get_config(conn, "whatsapp", "5350000000")
     return ConfigOut(whatsapp=whatsapp)
 
 
 # ---------------------------------------------------------------------------
-# API de administración (protegida)
+# API de administración
 # ---------------------------------------------------------------------------
 
 @app.get("/api/admin/products", response_model=List[ProductOut])
@@ -143,6 +182,33 @@ def admin_list_products(_: bool = Depends(require_admin), conn=Depends(get_db)):
         )
         for r in rows
     ]
+
+
+@app.post("/api/admin/upload", response_model=UploadResponse)
+async def admin_upload_image(
+    file: UploadFile = File(...),
+    _: bool = Depends(require_admin),
+):
+    """Sube una foto desde la galería, la comprime y la guarda en el volumen."""
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(400, "Solo se permiten archivos de imagen")
+
+    raw = await file.read()
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(400, "La imagen es demasiado grande (máximo 12 MB)")
+
+    compressed = compress_image(raw)
+
+    # Nombre único
+    filename = f"{uuid.uuid4().hex}.jpg"
+    filepath = os.path.join(IMAGES_DIR, filename)
+
+    with open(filepath, "wb") as f:
+        f.write(compressed)
+
+    # Ruta pública que usará el frontend
+    public_path = f"/images/{filename}"
+    return UploadResponse(path=public_path)
 
 
 @app.post("/api/admin/products", response_model=ProductOut, status_code=201)
@@ -188,6 +254,17 @@ def admin_delete_product(
     _: bool = Depends(require_admin),
     conn=Depends(get_db),
 ):
+    # Intentamos borrar también el archivo de imagen si es local
+    product = _db.get_product(conn, product_id)
+    if product and product["image"].startswith("/images/"):
+        filename = product["image"].replace("/images/", "")
+        filepath = os.path.join(IMAGES_DIR, filename)
+        if os.path.isfile(filepath):
+            try:
+                os.remove(filepath)
+            except OSError:
+                pass
+
     ok = _db.delete_product(conn, product_id)
     if not ok:
         raise HTTPException(404, "Producto no encontrado")
@@ -214,8 +291,22 @@ def admin_update_config(
 
 
 # ---------------------------------------------------------------------------
-# Servir el frontend
+# Servir imágenes y frontend
 # ---------------------------------------------------------------------------
+
+@app.get("/images/{filename}")
+def serve_image(filename: str):
+    """Sirve las fotos subidas desde el volumen."""
+    # Seguridad básica: solo nombres de archivo simples
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(400, "Nombre de archivo inválido")
+
+    filepath = os.path.join(IMAGES_DIR, filename)
+    if not os.path.isfile(filepath):
+        raise HTTPException(404, "Imagen no encontrada")
+
+    return FileResponse(filepath, media_type="image/jpeg")
+
 
 @app.get("/", response_class=HTMLResponse)
 def serve_index():
@@ -232,7 +323,3 @@ def serve_admin():
     if not os.path.exists(path):
         raise HTTPException(404, "admin.html no encontrado")
     return FileResponse(path, media_type="text/html")
-
-
-if os.path.isdir(os.path.join(ROOT, "static")):
-    app.mount("/static", StaticFiles(directory=os.path.join(ROOT, "static")), name="static")
