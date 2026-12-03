@@ -6,7 +6,7 @@ COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend/ backend/
-COPY index.html admin.html ./
+COPY index.html admin.html about.html ./
 
 ENV PORT=10000
 ENV ADMIN_KEY=esencia2026
