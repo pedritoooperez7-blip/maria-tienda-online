@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sobre Nosotros | Esencia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f3eb;
+      --text: #1a1a1a;
+      --muted: #6b6560;
+      --gold: #c9a86c;
+      --border: #e8e2d9;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 1.1rem 1.5rem;
+    }
+    .header-inner {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: var(--gold);
+      text-decoration: none;
+    }
+    .header-inner a.nav {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+    main {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem 5rem;
+    }
+    h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.2rem;
+      font-weight: 500;
+      text-align: center;
+      margin-bottom: 2rem;
+      color: var(--text);
+    }
+    .about-text {
+      background: #fff;
+      padding: 2rem;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+      white-space: pre-wrap;
+      font-size: 1.05rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+    footer a { color: var(--gold); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="/" class="logo">Esencia</a>
+      <a href="/" class="nav">Volver a la tienda</a>
+    </div>
+  </header>
+
+  <main>
+    <h1 id="aboutTitle">Sobre Nosotros</h1>
+    <div class="about-text" id="aboutText">Cargando...</div>
+  </main>
+
+  <footer>
+    <p>© 2026 Esencia · <a href="/">Inicio</a></p>
+  </footer>
+
+  <script>
+    async function loadAbout() {
+      try {
+        const res = await fetch('/api/config');
+        const data = await res.json();
+        document.getElementById('aboutTitle').textContent = data.about_title || 'Sobre Nosotros';
+        document.getElementById('aboutText').textContent = data.about_text || 'Información no disponible.';
+        document.title = (data.about_title || 'Sobre Nosotros') + ' | Esencia';
+      } catch (e) {
+        document.getElementById('aboutText').textContent = 'No se pudo cargar la información.';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', loadAbout);
+  </script>
+</body>
+</html>
