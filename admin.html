@@ -50,7 +50,46 @@
     .product-item .info span { font-size: 0.8rem; color: var(--muted); }
     .badge { display: inline-block; font-size: 0.7rem; padding: 0.15rem 0.45rem; border-radius: 999px; margin-left: 0.3rem; }
     .badge-out { background: #fdecea; color: var(--danger); }
+    .badge-hide { background: #eeeae4; color: var(--muted); }
     .badge-cat { background: #f5f0e6; color: var(--gold); }
+    .list-hint { font-size: 0.8rem; color: var(--muted); margin: -0.4rem 0 0.8rem; }
+    .swipe-row { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--border); }
+    .swipe-actions { position: absolute; top: 0; right: 0; bottom: 0; display: flex; }
+    .act {
+      width: 74px; border: none; color: #fff; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+      font-size: 0.68rem; font-weight: 600; line-height: 1.15; padding: 0.3rem;
+    }
+    .act .emo { font-size: 1.15rem; font-weight: 400; }
+    .act-delete { background: #c0392b; }
+    .act-edit { background: #c9a86c; }
+    .act-hide { background: #6b6560; }
+    .act-sold { background: #c47b2b; }
+    .swipe-front {
+      position: relative; z-index: 1; display: flex; align-items: center; gap: 0.9rem;
+      padding: 0.7rem; background: #faf9f7; transform: translateX(0);
+      transition: transform 0.22s ease; touch-action: pan-y; user-select: none;
+    }
+    .swipe-row.is-hidden .swipe-front { opacity: 0.72; }
+    .swipe-front .info { flex: 1; min-width: 0; }
+    .swipe-front .info strong { display: block; font-size: 0.9rem; }
+    .swipe-front .info > span { font-size: 0.8rem; color: var(--muted); }
+    .modal {
+      position: fixed; inset: 0; background: rgba(26,21,18,0.45); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center; padding: 1rem;
+    }
+    .modal.show { display: flex; }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 460px; border-radius: 16px;
+      padding: 1.3rem 1.2rem 1.2rem; box-shadow: 0 16px 50px rgba(0,0,0,0.16);
+      max-height: min(88vh, 720px); overflow: auto;
+    }
+    .modal-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; margin-bottom: 0.8rem; color: var(--text); }
+    .modal-card p { font-size: 0.95rem; line-height: 1.45; margin-bottom: 1.1rem; }
+    .modal-actions { display: flex; gap: 0.6rem; }
+    .modal-actions button { flex: 1; padding: 0.75rem; border-radius: 10px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-ghost { background: #f3efe8; color: var(--text); }
+    .edit-preview { width: 72px; height: 86px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 0.7rem; }
     .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: var(--text); color: white; padding: 0.7rem 1.4rem; border-radius: 999px; font-size: 0.88rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 1000; }
     .toast.show { opacity: 1; }
     .file-picker { position: relative; margin-bottom: 0.5rem; }
@@ -110,24 +149,13 @@
             <input type="number" id="newPrice" placeholder="48.00" step="0.01" min="0">
           </div>
         </div>
-        <div class="form-row">
-          <div>
-            <label>Categoría</label>
-            <select id="newCategory">
-              <option value="Mujer">Mujer</option>
-              <option value="Hombre">Hombre</option>
-              <option value="Unisex" selected>Unisex</option>
-              <option value="Ofertas">Ofertas</option>
-            </select>
-          </div>
-          <div>
-            <label>&nbsp;</label>
-            <div class="check-row">
-              <input type="checkbox" id="newSoldOut">
-              <label for="newSoldOut" style="margin:0">Marcar como agotado</label>
-            </div>
-          </div>
-        </div>
+        <label>Categoría</label>
+        <select id="newCategory">
+          <option value="Mujer">Mujer</option>
+          <option value="Hombre">Hombre</option>
+          <option value="Unisex" selected>Unisex</option>
+          <option value="Ofertas">Ofertas</option>
+        </select>
         <label>Descripción</label>
         <textarea id="newDesc" placeholder="Breve descripción del perfume..."></textarea>
         <label>Foto</label>
@@ -139,6 +167,7 @@
         <button class="btn btn-sm" id="addProductBtn">Agregar producto</button>
 
         <h2 style="margin-top:2rem">Productos (<span id="productCount">0</span>)</h2>
+        <p class="list-hint">Desliza un producto de derecha a izquierda para ver las acciones.</p>
         <div class="product-list" id="productList"></div>
       </div>
 
@@ -173,12 +202,56 @@
     </div>
   </div>
 
+  <div class="modal" id="confirmModal">
+    <div class="modal-card">
+      <h3 id="confirmTitle">Confirmar</h3>
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="confirmCancel">Cancelar</button>
+        <button type="button" id="confirmOk">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="editModal">
+    <div class="modal-card">
+      <h3>Editar producto</h3>
+      <img class="edit-preview" id="editPreview" alt="">
+      <label>Nombre</label>
+      <input type="text" id="editName">
+      <label>Precio (USD)</label>
+      <input type="number" id="editPrice" step="0.01" min="0">
+      <label>Categoría</label>
+      <select id="editCategory">
+        <option value="Mujer">Mujer</option>
+        <option value="Hombre">Hombre</option>
+        <option value="Unisex">Unisex</option>
+        <option value="Ofertas">Ofertas</option>
+      </select>
+      <label>Descripción</label>
+      <textarea id="editDesc"></textarea>
+      <label>Cambiar foto (opcional)</label>
+      <div class="file-picker">
+        <input type="file" id="editImageFile" accept="image/*">
+        <div class="file-btn" id="editFileBtn"><span id="editFileBtnText">Elegir otra foto</span></div>
+      </div>
+      <div class="modal-actions" style="margin-top:0.4rem">
+        <button type="button" class="btn-ghost" id="editCancel">Cancelar</button>
+        <button type="button" class="btn" id="editSave" style="width:auto">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
     const STORAGE_KEY = 'esencia_admin_key';
     let adminKey = sessionStorage.getItem(STORAGE_KEY) || '';
     let selectedFile = null;
+    let editFile = null;
+    let editingId = null;
+    let productCache = [];
+    const REVEAL = 296;
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -254,38 +327,315 @@
       }
     };
 
-    // Products
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;'
+      }[c]));
+    }
+
+    function askConfirm(title, text, okLabel, danger) {
+      const modal = document.getElementById('confirmModal');
+      const ok = document.getElementById('confirmOk');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmText').textContent = text;
+      ok.textContent = okLabel;
+      ok.style.background = danger ? 'var(--danger)' : 'var(--gold)';
+      ok.style.color = '#fff';
+      modal.classList.add('show');
+      return new Promise((resolve) => {
+        const finish = (value) => {
+          modal.classList.remove('show');
+          ok.onclick = null;
+          document.getElementById('confirmCancel').onclick = null;
+          resolve(value);
+        };
+        ok.onclick = () => finish(true);
+        document.getElementById('confirmCancel').onclick = () => finish(false);
+      });
+    }
+
+    function closeSwipe(row) {
+      if (!row) return;
+      row.classList.remove('open');
+      const front = row.querySelector('.swipe-front');
+      if (front) front.style.transform = '';
+    }
+
+    function bindSwipe(row) {
+      const front = row.querySelector('.swipe-front');
+      let startX = 0;
+      let startY = 0;
+      let base = 0;
+      let locked = null;
+      let dragging = false;
+
+      function currentX() {
+        return row.classList.contains('open') ? -REVEAL : 0;
+      }
+
+      front.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.act')) return;
+        document.querySelectorAll('.swipe-row.open').forEach((other) => {
+          if (other !== row) closeSwipe(other);
+        });
+        dragging = true;
+        locked = null;
+        startX = e.clientX;
+        startY = e.clientY;
+        base = currentX();
+        front.style.transition = 'none';
+        front.setPointerCapture(e.pointerId);
+      });
+
+      front.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const mx = e.clientX - startX;
+        const my = e.clientY - startY;
+        if (locked === null) {
+          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+          locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+        }
+        if (locked !== 'x') return;
+        e.preventDefault();
+        let next = base + mx;
+        if (next > 0) next = next * 0.2;
+        if (next < -REVEAL) next = -REVEAL + (next + REVEAL) * 0.2;
+        front.style.transform = 'translateX(' + next + 'px)';
+      }, { passive: false });
+
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        front.style.transition = '';
+        if (locked !== 'x') {
+          front.style.transform = base ? 'translateX(' + base + 'px)' : '';
+          return;
+        }
+        const match = /translateX\((-?\d+(?:\.\d+)?)px\)/.exec(front.style.transform);
+        const x = match ? parseFloat(match[1]) : base;
+        if (x < -REVEAL * 0.35) {
+          row.classList.add('open');
+          front.style.transform = 'translateX(-' + REVEAL + 'px)';
+        } else {
+          closeSwipe(row);
+        }
+      }
+
+      front.addEventListener('pointerup', endDrag);
+      front.addEventListener('pointercancel', endDrag);
+
+      front.addEventListener('click', () => {
+        if (row.classList.contains('open') && locked !== 'x') closeSwipe(row);
+      });
+    }
+
     async function loadProducts() {
       const list = document.getElementById('productList');
       try {
         const res = await fetch('/api/admin/products', { headers: headers() });
         const products = await res.json();
+        productCache = products;
         document.getElementById('productCount').textContent = products.length;
         if (!products.length) {
           list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:1rem">No hay productos</p>';
           return;
         }
-        list.innerHTML = products.map(p => `
-          <div class="product-item">
-            <img src="${p.image}" alt="" onerror="this.src='https://via.placeholder.com/52'">
-            <div class="info">
-              <strong>${p.name} ${p.sold_out ? '<span class="badge badge-out">Agotado</span>' : ''} <span class="badge badge-cat">${p.category || ''}</span></strong>
-              <span>$${Number(p.price).toFixed(2)} · ${p.whatsapp_clicks || 0} consultas</span>
+        list.innerHTML = products.map((p) => {
+          const hidden = !p.active;
+          const hideEmoji = hidden ? '👁️' : '🙈';
+          const hideLabel = hidden ? 'Mostrar' : 'Ocultar';
+          const soldEmoji = p.sold_out ? '✅' : '🚫';
+          const soldLabel = p.sold_out ? 'Disponible' : 'Agotado';
+          return `
+          <div class="swipe-row${hidden ? ' is-hidden' : ''}" data-id="${p.id}">
+            <div class="swipe-actions">
+              <button type="button" class="act act-delete" data-action="delete"><span class="emo">🗑️</span><span>Eliminar</span></button>
+              <button type="button" class="act act-edit" data-action="edit"><span class="emo">✏️</span><span>Editar</span></button>
+              <button type="button" class="act act-hide" data-action="hide"><span class="emo">${hideEmoji}</span><span>${hideLabel}</span></button>
+              <button type="button" class="act act-sold" data-action="sold"><span class="emo">${soldEmoji}</span><span>${soldLabel}</span></button>
             </div>
-            <button class="btn-danger" onclick="deleteProduct(${p.id})">Eliminar</button>
-          </div>
-        `).join('');
+            <div class="swipe-front">
+              <img src="${esc(p.image)}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:cover;border-radius:8px" onerror="this.src='https://via.placeholder.com/52'">
+              <div class="info">
+                <strong>${esc(p.name)}
+                  ${p.sold_out ? '<span class="badge badge-out">Agotado</span>' : ''}
+                  ${hidden ? '<span class="badge badge-hide">Oculto</span>' : ''}
+                  <span class="badge badge-cat">${esc(p.category || '')}</span>
+                </strong>
+                <span>$${Number(p.price).toFixed(2)} · ${p.whatsapp_clicks || 0} consultas</span>
+              </div>
+              <span class="swipe-cue" aria-hidden="true">←</span>
+            </div>
+          </div>`;
+        }).join('');
+        list.querySelectorAll('.swipe-row').forEach(bindSwipe);
       } catch (e) {
         list.innerHTML = '<p style="color:var(--danger)">Error al cargar</p>';
       }
     }
+
+    document.getElementById('productList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const row = btn.closest('.swipe-row');
+      const id = Number(row.dataset.id);
+      const product = productCache.find((item) => item.id === id);
+      if (!product) return;
+      const action = btn.dataset.action;
+      if (action === 'delete') removeProduct(product);
+      else if (action === 'edit') openEdit(product);
+      else if (action === 'hide') toggleVisibility(product);
+      else if (action === 'sold') toggleSoldOut(product);
+    });
+
+    async function putProduct(product, patch) {
+      const body = {
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        description: product.description || '',
+        category: product.category || 'Unisex',
+        active: product.active,
+        sold_out: product.sold_out,
+        ...patch
+      };
+      const res = await fetch('/api/admin/products/' + product.id, {
+        method: 'PUT',
+        headers: headers(),
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error('No se pudo guardar');
+      return res.json();
+    }
+
+    async function removeProduct(product) {
+      const ok = await askConfirm(
+        '🗑️ Eliminar',
+        '¿Eliminar «' + product.name + '»? Se borra de la tienda y no se puede deshacer.',
+        'Eliminar',
+        true
+      );
+      if (!ok) return;
+      try {
+        const res = await fetch('/api/admin/products/' + product.id, { method: 'DELETE', headers: headers() });
+        if (!res.ok) throw new Error();
+        showToast('Producto eliminado');
+        loadProducts();
+      } catch (e) {
+        showToast('Error al eliminar');
+      }
+    }
+
+    async function toggleVisibility(product) {
+      const hiding = !!product.active;
+      if (hiding) {
+        const ok = await askConfirm(
+          '🙈 Ocultar',
+          '¿Quitar «' + product.name + '» de la tienda? No se elimina: puedes volver a mostrarlo cuando quieras.',
+          'Ocultar',
+          false
+        );
+        if (!ok) return;
+      }
+      try {
+        await putProduct(product, { active: !product.active });
+        showToast(hiding ? 'Producto oculto' : 'Producto visible otra vez');
+        loadProducts();
+      } catch (e) {
+        showToast('No se pudo cambiar la visibilidad');
+      }
+    }
+
+    async function toggleSoldOut(product) {
+      const marking = !product.sold_out;
+      if (marking) {
+        const ok = await askConfirm(
+          '🚫 Marcar agotado',
+          '¿Marcar «' + product.name + '» como agotado? Seguirá en la tienda, pero no se podrá consultar.',
+          'Marcar agotado',
+          false
+        );
+        if (!ok) return;
+      }
+      try {
+        await putProduct(product, { sold_out: !product.sold_out });
+        showToast(marking ? 'Marcado como agotado' : 'Otra vez disponible');
+        loadProducts();
+      } catch (e) {
+        showToast('No se pudo actualizar');
+      }
+    }
+
+    function openEdit(product) {
+      editingId = product.id;
+      editFile = null;
+      document.getElementById('editName').value = product.name;
+      document.getElementById('editPrice').value = product.price;
+      document.getElementById('editCategory').value = product.category || 'Unisex';
+      document.getElementById('editDesc').value = product.description || '';
+      document.getElementById('editPreview').src = product.image;
+      document.getElementById('editImageFile').value = '';
+      document.getElementById('editFileBtnText').textContent = 'Elegir otra foto';
+      document.getElementById('editModal').classList.add('show');
+      closeSwipe(document.querySelector('.swipe-row[data-id="' + product.id + '"]'));
+    }
+
+    document.getElementById('editCancel').onclick = () => {
+      document.getElementById('editModal').classList.remove('show');
+      editingId = null;
+    };
+    document.getElementById('editFileBtn').onclick = () => document.getElementById('editImageFile').click();
+    document.getElementById('editImageFile').onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      editFile = file || null;
+      const label = document.getElementById('editFileBtnText');
+      if (!file) {
+        label.textContent = 'Elegir otra foto';
+        return;
+      }
+      label.textContent = file.name.length > 28 ? file.name.slice(0, 25) + '...' : file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => { document.getElementById('editPreview').src = ev.target.result; };
+      reader.readAsDataURL(file);
+    };
+    document.getElementById('editSave').onclick = async () => {
+      const product = productCache.find((item) => item.id === editingId);
+      if (!product) return;
+      const name = document.getElementById('editName').value.trim();
+      const price = parseFloat(document.getElementById('editPrice').value);
+      const description = document.getElementById('editDesc').value.trim();
+      const category = document.getElementById('editCategory').value;
+      if (!name || isNaN(price) || price <= 0) { showToast('Revisa nombre y precio'); return; }
+      const btn = document.getElementById('editSave');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      try {
+        let image = product.image;
+        if (editFile) {
+          const fd = new FormData();
+          fd.append('file', editFile);
+          const up = await fetch('/api/admin/upload', { method: 'POST', headers: { 'X-Admin-Key': adminKey }, body: fd });
+          if (!up.ok) throw new Error('Error al subir la foto');
+          image = (await up.json()).path;
+        }
+        await putProduct(product, { name, price, image, description, category });
+        document.getElementById('editModal').classList.remove('show');
+        editingId = null;
+        showToast('Producto actualizado');
+        loadProducts();
+      } catch (err) {
+        showToast(err.message || 'Error al guardar');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar';
+      }
+    };
 
     document.getElementById('addProductBtn').onclick = async () => {
       const name = document.getElementById('newName').value.trim();
       const price = parseFloat(document.getElementById('newPrice').value);
       const description = document.getElementById('newDesc').value.trim();
       const category = document.getElementById('newCategory').value;
-      const sold_out = document.getElementById('newSoldOut').checked;
       const btn = document.getElementById('addProductBtn');
 
       if (!name || isNaN(price)) { showToast('Completa nombre y precio'); return; }
@@ -302,14 +652,13 @@
         const res = await fetch('/api/admin/products', {
           method: 'POST',
           headers: headers(),
-          body: JSON.stringify({ name, price, image: path, description, category, sold_out, active: true })
+          body: JSON.stringify({ name, price, image: path, description, category, sold_out: false, active: true })
         });
         if (!res.ok) throw new Error('Error al crear producto');
 
         document.getElementById('newName').value = '';
         document.getElementById('newPrice').value = '';
         document.getElementById('newDesc').value = '';
-        document.getElementById('newSoldOut').checked = false;
         fileInput.value = '';
         selectedFile = null;
         fileBtn.classList.remove('has-file');
@@ -323,15 +672,6 @@
         btn.disabled = false; btn.textContent = 'Agregar producto';
       }
     };
-
-    async function deleteProduct(id) {
-      if (!confirm('¿Eliminar este producto?')) return;
-      try {
-        await fetch('/api/admin/products/' + id, { method: 'DELETE', headers: headers() });
-        showToast('Eliminado');
-        loadProducts();
-      } catch (e) { showToast('Error al eliminar'); }
-    }
 
     // WhatsApp
     async function loadWhatsapp() {
