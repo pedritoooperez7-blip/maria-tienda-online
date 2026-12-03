@@ -1,6 +1,6 @@
 """
 Esencia - Tienda online de perfumes
-Backend FastAPI + SQLite + subida de imágenes comprimidas
+Backend FastAPI + SQLite + subida de imágenes
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import os
 import uuid
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from PIL import Image
@@ -18,19 +18,10 @@ from pydantic import BaseModel, Field
 
 from . import db as _db
 
-# ---------------------------------------------------------------------------
-# Configuración
-# ---------------------------------------------------------------------------
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN_KEY = os.getenv("ADMIN_KEY", "esencia2026")
 DB_PATH = os.getenv("DB_PATH", "/data/esencia.db")
-
-# Ruta secreta del panel admin (sin la barra inicial)
-# Ejemplo: panel-esencia-privado
 ADMIN_PATH = os.getenv("ADMIN_PATH", "panel-esencia-privado").strip("/")
-
-# Carpeta donde se guardan las fotos
 IMAGES_DIR = os.getenv("IMAGES_DIR", "/data/images")
 
 TARGET_WIDTH = 500
@@ -38,7 +29,7 @@ TARGET_HEIGHT = 600
 JPEG_QUALITY = 82
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 
-app = FastAPI(title="Esencia API", version="1.3")
+app = FastAPI(title="Esencia API", version="2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -57,7 +48,10 @@ class ProductIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     price: float = Field(..., gt=0)
     image: str = Field(..., min_length=5)
+    description: str = ""
+    category: str = "Unisex"
     active: bool = True
+    sold_out: bool = False
 
 
 class ProductOut(BaseModel):
@@ -65,19 +59,40 @@ class ProductOut(BaseModel):
     name: str
     price: float
     image: str
-    active: bool
-
-
-class ConfigUpdate(BaseModel):
-    whatsapp: str = Field(..., min_length=8, max_length=20)
+    description: str = ""
+    category: str = "Unisex"
+    active: bool = True
+    sold_out: bool = False
+    views: int = 0
+    whatsapp_clicks: int = 0
 
 
 class ConfigOut(BaseModel):
     whatsapp: str
+    about_title: str = "Sobre Nosotros"
+    about_text: str = ""
+
+
+class WhatsAppConfig(BaseModel):
+    whatsapp: str = Field(..., min_length=8, max_length=20)
+
+
+class AboutConfig(BaseModel):
+    about_title: str = Field(..., min_length=1, max_length=100)
+    about_text: str = Field(..., min_length=1, max_length=3000)
 
 
 class UploadResponse(BaseModel):
     path: str
+
+
+class StatsOut(BaseModel):
+    total_products: int
+    active_products: int
+    sold_out_products: int
+    total_views: int
+    total_whatsapp_clicks: int
+    top_products: list
 
 
 # ---------------------------------------------------------------------------
@@ -96,6 +111,21 @@ def get_db():
         yield conn
     finally:
         conn.close()
+
+
+def to_product_out(r) -> ProductOut:
+    return ProductOut(
+        id=r["id"],
+        name=r["name"],
+        price=r["price"],
+        image=r["image"],
+        description=r.get("description") or "",
+        category=r.get("category") or "Unisex",
+        active=bool(r.get("active", 1)),
+        sold_out=bool(r.get("sold_out", 0)),
+        views=r.get("views") or 0,
+        whatsapp_clicks=r.get("whatsapp_clicks") or 0,
+    )
 
 
 def compress_image(file_bytes: bytes) -> bytes:
@@ -126,15 +156,10 @@ def compress_image(file_bytes: bytes) -> bytes:
         img = img.crop((0, top, img.width, top + new_height))
 
     img = img.resize((TARGET_WIDTH, TARGET_HEIGHT), Image.Resampling.LANCZOS)
-
     output = io.BytesIO()
     img.save(output, format="JPEG", quality=JPEG_QUALITY, optimize=True)
     return output.getvalue()
 
-
-# ---------------------------------------------------------------------------
-# Startup
-# ---------------------------------------------------------------------------
 
 @app.on_event("startup")
 def on_startup():
@@ -153,111 +178,97 @@ def health():
 
 
 @app.get("/api/products", response_model=List[ProductOut])
-def api_list_products(conn=Depends(get_db)):
-    rows = _db.list_products(conn, only_active=True)
-    return [
-        ProductOut(
-            id=r["id"],
-            name=r["name"],
-            price=r["price"],
-            image=r["image"],
-            active=bool(r["active"]),
-        )
-        for r in rows
-    ]
+def api_list_products(
+    category: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    conn=Depends(get_db),
+):
+    rows = _db.list_products(conn, only_active=True, category=category, search=search)
+    return [to_product_out(r) for r in rows]
+
+
+@app.get("/api/products/{product_id}", response_model=ProductOut)
+def api_get_product(product_id: int, conn=Depends(get_db)):
+    product = _db.get_product(conn, product_id)
+    if not product or not product.get("active"):
+        raise HTTPException(404, "Producto no encontrado")
+    _db.increment_view(conn, product_id)
+    product = _db.get_product(conn, product_id)
+    return to_product_out(product)
+
+
+@app.post("/api/products/{product_id}/whatsapp-click")
+def api_whatsapp_click(product_id: int, conn=Depends(get_db)):
+    product = _db.get_product(conn, product_id)
+    if not product:
+        raise HTTPException(404, "Producto no encontrado")
+    _db.increment_whatsapp_click(conn, product_id)
+    return {"ok": True}
 
 
 @app.get("/api/config", response_model=ConfigOut)
 def api_get_config(conn=Depends(get_db)):
-    whatsapp = _db.get_config(conn, "whatsapp", "5350000000")
-    return ConfigOut(whatsapp=whatsapp)
+    return ConfigOut(
+        whatsapp=_db.get_config(conn, "whatsapp", "5350000000"),
+        about_title=_db.get_config(conn, "about_title", "Sobre Nosotros"),
+        about_text=_db.get_config(conn, "about_text", ""),
+    )
+
+
+@app.get("/api/categories")
+def api_categories():
+    return {"categories": ["Todos"] + _db.CATEGORIES}
 
 
 # ---------------------------------------------------------------------------
-# API de administración (protegida por clave)
+# API Admin
 # ---------------------------------------------------------------------------
 
 @app.get("/api/admin/products", response_model=List[ProductOut])
 def admin_list_products(_: bool = Depends(require_admin), conn=Depends(get_db)):
     rows = _db.list_products(conn, only_active=False)
-    return [
-        ProductOut(
-            id=r["id"],
-            name=r["name"],
-            price=r["price"],
-            image=r["image"],
-            active=bool(r["active"]),
-        )
-        for r in rows
-    ]
+    return [to_product_out(r) for r in rows]
 
 
 @app.post("/api/admin/upload", response_model=UploadResponse)
-async def admin_upload_image(
-    file: UploadFile = File(...),
-    _: bool = Depends(require_admin),
-):
+async def admin_upload_image(file: UploadFile = File(...), _: bool = Depends(require_admin)):
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(400, "Solo se permiten archivos de imagen")
-
     raw = await file.read()
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(400, "La imagen es demasiado grande (máximo 12 MB)")
-
     compressed = compress_image(raw)
-
     filename = f"{uuid.uuid4().hex}.jpg"
     filepath = os.path.join(IMAGES_DIR, filename)
-
     with open(filepath, "wb") as f:
         f.write(compressed)
-
     return UploadResponse(path=f"/images/{filename}")
 
 
 @app.post("/api/admin/products", response_model=ProductOut, status_code=201)
-def admin_create_product(
-    body: ProductIn,
-    _: bool = Depends(require_admin),
-    conn=Depends(get_db),
-):
-    pid = _db.create_product(conn, body.name, body.price, body.image)
-    product = _db.get_product(conn, pid)
-    return ProductOut(
-        id=product["id"],
-        name=product["name"],
-        price=product["price"],
-        image=product["image"],
-        active=bool(product["active"]),
+def admin_create_product(body: ProductIn, _: bool = Depends(require_admin), conn=Depends(get_db)):
+    pid = _db.create_product(
+        conn, body.name, body.price, body.image,
+        body.description, body.category, body.sold_out,
     )
+    return to_product_out(_db.get_product(conn, pid))
 
 
 @app.put("/api/admin/products/{product_id}", response_model=ProductOut)
 def admin_update_product(
-    product_id: int,
-    body: ProductIn,
-    _: bool = Depends(require_admin),
-    conn=Depends(get_db),
+    product_id: int, body: ProductIn, _: bool = Depends(require_admin), conn=Depends(get_db)
 ):
-    ok = _db.update_product(conn, product_id, body.name, body.price, body.image, body.active)
+    ok = _db.update_product(
+        conn, product_id, body.name, body.price, body.image,
+        body.description, body.category, body.active, body.sold_out,
+    )
     if not ok:
         raise HTTPException(404, "Producto no encontrado")
-    product = _db.get_product(conn, product_id)
-    return ProductOut(
-        id=product["id"],
-        name=product["name"],
-        price=product["price"],
-        image=product["image"],
-        active=bool(product["active"]),
-    )
+    return to_product_out(_db.get_product(conn, product_id))
 
 
 @app.delete("/api/admin/products/{product_id}")
-def admin_delete_product(
-    product_id: int,
-    _: bool = Depends(require_admin),
-    conn=Depends(get_db),
-):
+def admin_delete_product(product_id: int, _: bool = Depends(require_admin), conn=Depends(get_db)):
     product = _db.get_product(conn, product_id)
     if product and product["image"].startswith("/images/"):
         filename = product["image"].replace("/images/", "")
@@ -267,45 +278,55 @@ def admin_delete_product(
                 os.remove(filepath)
             except OSError:
                 pass
-
-    ok = _db.delete_product(conn, product_id)
-    if not ok:
+    if not _db.delete_product(conn, product_id):
         raise HTTPException(404, "Producto no encontrado")
     return {"ok": True}
 
 
 @app.get("/api/admin/config", response_model=ConfigOut)
 def admin_get_config(_: bool = Depends(require_admin), conn=Depends(get_db)):
-    whatsapp = _db.get_config(conn, "whatsapp", "5350000000")
-    return ConfigOut(whatsapp=whatsapp)
+    return ConfigOut(
+        whatsapp=_db.get_config(conn, "whatsapp", "5350000000"),
+        about_title=_db.get_config(conn, "about_title", "Sobre Nosotros"),
+        about_text=_db.get_config(conn, "about_text", ""),
+    )
 
 
-@app.put("/api/admin/config", response_model=ConfigOut)
-def admin_update_config(
-    body: ConfigUpdate,
-    _: bool = Depends(require_admin),
-    conn=Depends(get_db),
-):
+@app.put("/api/admin/config/whatsapp")
+def admin_update_whatsapp(body: WhatsAppConfig, _: bool = Depends(require_admin), conn=Depends(get_db)):
     clean = "".join(c for c in body.whatsapp if c.isdigit())
     if len(clean) < 8:
         raise HTTPException(400, "Número de WhatsApp inválido")
     _db.set_config(conn, "whatsapp", clean)
-    return ConfigOut(whatsapp=clean)
+    return {"whatsapp": clean}
+
+
+@app.put("/api/admin/config/about")
+def admin_update_about(body: AboutConfig, _: bool = Depends(require_admin), conn=Depends(get_db)):
+    _db.set_config(conn, "about_title", body.about_title.strip())
+    _db.set_config(conn, "about_text", body.about_text.strip())
+    return {
+        "about_title": body.about_title.strip(),
+        "about_text": body.about_text.strip(),
+    }
+
+
+@app.get("/api/admin/stats", response_model=StatsOut)
+def admin_stats(_: bool = Depends(require_admin), conn=Depends(get_db)):
+    return _db.get_stats(conn)
 
 
 # ---------------------------------------------------------------------------
-# Servir imágenes y frontend
+# Frontend
 # ---------------------------------------------------------------------------
 
 @app.get("/images/{filename}")
 def serve_image(filename: str):
     if "/" in filename or "\\" in filename or ".." in filename:
         raise HTTPException(400, "Nombre de archivo inválido")
-
     filepath = os.path.join(IMAGES_DIR, filename)
     if not os.path.isfile(filepath):
         raise HTTPException(404, "Imagen no encontrada")
-
     return FileResponse(filepath, media_type="image/jpeg")
 
 
@@ -317,7 +338,14 @@ def serve_index():
     return FileResponse(path, media_type="text/html")
 
 
-# Solo se sirve el admin en la ruta secreta definida en ADMIN_PATH
+@app.get("/sobre-nosotros", response_class=HTMLResponse)
+def serve_about():
+    path = os.path.join(ROOT, "about.html")
+    if not os.path.exists(path):
+        raise HTTPException(404, "about.html no encontrado")
+    return FileResponse(path, media_type="text/html")
+
+
 @app.get(f"/{ADMIN_PATH}", response_class=HTMLResponse)
 def serve_admin():
     path = os.path.join(ROOT, "admin.html")
