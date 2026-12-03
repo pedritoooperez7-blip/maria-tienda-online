@@ -346,6 +346,27 @@ def serve_about():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/contacto", response_class=HTMLResponse)
+def serve_contact():
+    path = os.path.join(ROOT, "contacto.html")
+    if not os.path.exists(path):
+        raise HTTPException(404, "contacto.html no encontrado")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.get("/assets/{filename}")
+def serve_asset(filename: str):
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(400, "Nombre de archivo inválido")
+    if not filename.endswith((".css", ".js")):
+        raise HTTPException(404, "Archivo no encontrado")
+    path = os.path.join(ROOT, "assets", filename)
+    if not os.path.isfile(path):
+        raise HTTPException(404, "Archivo no encontrado")
+    media = "text/css" if filename.endswith(".css") else "text/javascript"
+    return FileResponse(path, media_type=media)
+
+
 @app.get(f"/{ADMIN_PATH}", response_class=HTMLResponse)
 def serve_admin():
     path = os.path.join(ROOT, "admin.html")

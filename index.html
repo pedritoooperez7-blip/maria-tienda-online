@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/nav.css">
   <style>
     :root {
       --bg: #f7f3eb;
@@ -28,79 +29,6 @@
       min-height: 100vh;
     }
 
-    /* Header */
-    header {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .header-top {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 1.15rem 1.5rem 0.6rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .logo {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 2rem;
-      font-weight: 600;
-      color: var(--gold);
-      letter-spacing: 0.06em;
-      text-decoration: none;
-      flex: 1;
-      text-align: center;
-    }
-    .header-left, .header-right {
-      width: 90px;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-    .header-right { justify-content: flex-end; }
-    .icon-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--text);
-      padding: 0.25rem;
-      display: flex;
-      opacity: 0.75;
-      transition: opacity 0.2s;
-    }
-    .icon-btn:hover { opacity: 1; }
-    .icon-btn svg { width: 20px; height: 20px; }
-
-    nav {
-      display: flex;
-      justify-content: center;
-      gap: 2.2rem;
-      padding-bottom: 0.9rem;
-    }
-    nav a {
-      text-decoration: none;
-      color: var(--text-muted);
-      font-size: 0.92rem;
-      font-weight: 400;
-      position: relative;
-      padding-bottom: 0.2rem;
-      transition: color 0.2s;
-    }
-    nav a:hover, nav a.active { color: var(--text); }
-    nav a.active::after {
-      content: '';
-      position: absolute;
-      bottom: -2px;
-      left: 0;
-      width: 100%;
-      height: 1.5px;
-      background: var(--gold);
-    }
-
-    /* Main */
     main {
       max-width: 1100px;
       margin: 0 auto;
@@ -118,7 +46,6 @@
       letter-spacing: 0.01em;
     }
 
-    /* Filters */
     .filters {
       display: flex;
       flex-wrap: wrap;
@@ -171,7 +98,6 @@
       border-color: var(--gold);
     }
 
-    /* Products */
     .products-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -230,9 +156,7 @@
       margin-bottom: 0.75rem;
       font-weight: 400;
     }
-    .product-desc {
-      display: none;
-    }
+    .product-desc { display: none; }
 
     .btn-whatsapp {
       display: inline-flex;
@@ -277,21 +201,11 @@
       border-top: 1px solid var(--border);
       background: #fff;
     }
-    footer a {
-      color: var(--gold);
-      text-decoration: none;
-    }
 
-    /* Responsive */
     @media (max-width: 900px) {
       .products-grid { grid-template-columns: repeat(3, 1fr); gap: 1.5rem 1rem; }
     }
     @media (max-width: 640px) {
-      .header-left { display: none; }
-      .logo { text-align: left; flex: none; }
-      .header-top { padding: 1rem 1.2rem 0.5rem; }
-      nav { gap: 1.4rem; padding-bottom: 0.75rem; font-size: 0.88rem; }
-      nav a { font-size: 0.85rem; }
       .products-grid { grid-template-columns: repeat(2, 1fr); gap: 1.3rem 0.85rem; }
       .product-name { font-size: 1rem; }
       .product-price { font-size: 0.85rem; margin-bottom: 0.6rem; }
@@ -305,26 +219,35 @@
 <body>
   <header>
     <div class="header-top">
-      <div class="header-left"></div>
+      <div class="header-left">
+        <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="siteNav">
+          <svg class="icon-menu" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <svg class="icon-close" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
       <a href="/" class="logo">Esencia</a>
       <div class="header-right">
-        <button class="icon-btn" id="searchToggle" aria-label="Buscar">
+        <button class="icon-btn" id="searchToggle" type="button" aria-label="Buscar">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
           </svg>
         </button>
-        <button class="icon-btn" aria-label="Bolsa">
+        <button class="icon-btn" type="button" aria-label="Bolsa">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
           </svg>
         </button>
       </div>
     </div>
-    <nav>
-      <a href="/" class="active">Inicio</a>
-      <a href="#productos">Perfumes</a>
-      <a href="/sobre-nosotros">Sobre Nosotros</a>
-      <a href="#">Contacto</a>
+    <nav id="siteNav" aria-label="Principal">
+      <a href="/" data-nav="inicio">Inicio</a>
+      <a href="/#productos" data-nav="perfumes">Perfumes</a>
+      <a href="/sobre-nosotros" data-nav="nosotros">Sobre nosotros</a>
+      <a href="/contacto" data-nav="contacto">Contacto</a>
     </nav>
   </header>
 
@@ -349,9 +272,16 @@
   </main>
 
   <footer>
-    <p>© 2026 Esencia · <a href="/sobre-nosotros">Sobre Nosotros</a></p>
+    <div class="footer-links">
+      <a href="/">Inicio</a>
+      <a href="/#productos">Perfumes</a>
+      <a href="/sobre-nosotros">Sobre nosotros</a>
+      <a href="/contacto">Contacto</a>
+    </div>
+    <p>© 2026 Esencia</p>
   </footer>
 
+  <script src="/assets/nav.js" defer></script>
   <script>
     let currentCategory = 'Todos';
     let searchTerm = '';
@@ -447,7 +377,6 @@
       loadProducts();
     }
 
-    // Toggle search
     document.getElementById('searchToggle').addEventListener('click', () => {
       const box = document.getElementById('searchBox');
       const visible = box.style.display !== 'none';
