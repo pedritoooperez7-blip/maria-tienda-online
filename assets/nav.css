@@ -47,11 +47,6 @@ header {
 .icon-btn:hover { opacity: 1; }
 .icon-btn svg { width: 20px; height: 20px; }
 
-.nav-toggle { display: none; }
-.nav-toggle .icon-close { display: none; }
-.nav-toggle[aria-expanded="true"] .icon-menu { display: none; }
-.nav-toggle[aria-expanded="true"] .icon-close { display: block; }
-
 #siteNav {
   display: flex;
   justify-content: center;
@@ -81,8 +76,7 @@ header {
 
 .logo:focus-visible,
 .icon-btn:focus-visible,
-#siteNav a:focus-visible,
-.footer-links a:focus-visible {
+#siteNav a:focus-visible {
   outline: 2px solid var(--gold, #c9a86c);
   outline-offset: 3px;
   border-radius: 4px;
@@ -90,40 +84,23 @@ header {
 
 #productos { scroll-margin-top: 8.25rem; }
 
-.footer-links {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.35rem 1.15rem;
-  margin-bottom: 0.45rem;
-}
-.footer-links a {
-  color: var(--text-muted, #7a736c);
-  text-decoration: none;
-  font-size: 0.82rem;
-}
-.footer-links a:hover { color: var(--gold, #c9a86c); }
-
-body.nav-open { overflow: hidden; }
-
 @media (max-width: 640px) {
-  .nav-toggle { display: flex; }
-  .header-top { padding: 1rem 1.2rem 0.55rem; }
-  .logo { font-size: 1.7rem; }
+  .header-top { padding: 0.9rem 1rem 0.35rem; }
+  .logo { font-size: 1.85rem; }
+  .header-left,
+  .header-right { width: 72px; }
   #siteNav {
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 0.15rem 1.15rem 0.35rem;
-    border-top: 1px solid var(--border, #ebe4d9);
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 1.05rem;
+    padding: 0.1rem 0.5rem 0.75rem;
   }
-  #siteNav.is-open { display: flex; }
   #siteNav a {
-    font-size: 1.02rem;
-    padding: 0.95rem 0.1rem;
-    border-bottom: 1px solid var(--border, #ebe4d9);
+    font-size: 0.86rem;
+    padding-bottom: 0.2rem;
+    white-space: nowrap;
   }
-  #siteNav a.active { color: var(--gold, #c9a86c); font-weight: 500; }
-  #siteNav a.active::after { display: none; }
 }
